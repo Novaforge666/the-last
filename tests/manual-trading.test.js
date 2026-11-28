@@ -197,6 +197,22 @@ async function waitFor(fn, timeoutMs) {
   check('signal prefill updates direction buttons and selected barrier', ev(`document.getElementById('btnBuy').dataset.dir==='DIGITMATCH' && document.getElementById('btnBuyAlt').dataset.dir==='DIGITDIFF' && document.getElementById('barrier').value==='7' && document.querySelector('#digitPick button.active').dataset.d==='7'`));
   ev(`document.getElementById('ct').value='DIGITOVER'; document.getElementById('barrier').value='4'; state.stake=1;`);
 
+  // Live ticket previews are unnecessary while bots run, and are paced when idle.
+  ev(`clearTimeout(proposalDebounce);state.tab='manual';state.bot.running=false;DBots.running=false;state.bot.tradeInFlight=false;state.bot.pendingContract=null;DBots.pending=null;proposalBackoffUntil=0;ticketPreviewAt=0;ticketDirty=true;window.previewReqs=[];socket.request=req=>{previewReqs.push(req);return Promise.resolve({proposal:{id:'preview',contract_type:req.contract_type,ask_price:1,payout:2}})}`);
+  await ev(`refreshProposal()`);
+  ev(`ticketDirty=true`); await ev(`refreshProposal()`);
+  check('live preview requests are paced instead of repeated for each tick',ev(`previewReqs.length===2 && ticketDirty`));
+  ev(`clearTimeout(proposalDebounce);state.bot.running=true;ticketPreviewAt=0`);await ev(`refreshProposal(true)`);
+  check('manual previews pause while an Auto Bot is running',ev(`previewReqs.length===2`));
+  ev(`state.bot.running=false;DBots.running=true`);await ev(`refreshProposal(true)`);
+  check('manual previews pause while a DBot is running',ev(`previewReqs.length===2`));
+  ev(`DBots.running=false;state.tab='signals'`);await ev(`refreshProposal(true)`);
+  check('manual previews pause when the ticket is not visible',ev(`previewReqs.length===2`));
+  ev(`state.tab='manual';ticketPreviewAt=0;socket.request=req=>{previewReqs.push(req);return Promise.reject({code:'RateLimit',message:'You have reached the rate limit for proposal.'})}`);await ev(`refreshProposal(true)`);
+  check('preview rate limit starts backoff without a retry storm',ev(`previewReqs.length===4 && proposalBackoffRemaining()>14000`));
+  await ev(`refreshProposal(true)`);check('backoff blocks forced preview refreshes',ev(`previewReqs.length===4`));
+  ev(`clearTimeout(proposalDebounce);proposalBackoffUntil=0;proposalRateStrikes=0;proposalRateLast=0`);
+
   ev(`window.reqs=[]; state.proposal=null; state.bot.running=true; state.bot.tradeInFlight=false; state.bot.pendingContract=null;
       DBots.running=true; DBots.pending=null; DBots.signalTradeInFlight=false; DBots.tradeInFlight=false;
       socket.request=req=>{reqs.push(req); if(req.proposal)return Promise.resolve({proposal:{id:'unknown',contract_type:req.contract_type,ask_price:1}}); if(req.buy)return Promise.reject({code:'CLOSED',message:'connection lost'});return Promise.resolve({})}`);

@@ -217,8 +217,14 @@ function seedDigits(sym, digits) {
     ev(`DBots.fast=false; DBots.cooldownUntil=Date.now()+60000; Markets.push('R_50',{epoch:${++epoch},quote:'1000.0001',symbol:'R_50'});`);
     await waitFor(()=>ev("requests.some(x=>x.proposal && x.amount==='4.00') && DBots.pending != null"));
     check(`${type}: repeats signal without bot analysis or cooldown`, ev(`requests.filter(x=>x.proposal && x.amount==='4.00').some(x=>x.contract_type===${JSON.stringify(type)} && ${digit === null ? "!('barrier' in x)" : `x.barrier==='${digit}'`})`), ev('JSON.stringify(requests)'));
+    ev(`window.quotesBefore=requests.filter(x=>x.proposal).length; Markets.push('R_50',{epoch:${++epoch},quote:'1000.0002',symbol:'R_50'}); Markets.push('R_50',{epoch:${++epoch},quote:'1000.0003',symbol:'R_50'});`);
+    check(`${type}: additional ticks cannot overlap an unsettled trade`,ev(`requests.filter(x=>x.proposal).length===quotesBefore && DBots.pending!=null`));
+
     ev(`watchHandler({proposal_open_contract:{contract_id:DBots.pending,is_sold:1,profit:21,status:'won',buy_price:4,payout:25}})`);
     check(`${type}: take profit stops continuous execution`, ev('!DBots.running && DBots.pending == null'));
+    ev(`Markets.push('R_50',{epoch:${++epoch},quote:'1000.0004',symbol:'R_50'})`);
+    check(`${type}: no next-tick trade after take profit`,ev(`requests.filter(x=>x.proposal).length===quotesBefore`));
+
     ev(`openFreeBot(${JSON.stringify(kind)})`);
     check(`${type}: reopening preserves bot and settings`, ev('DBots.selectedId===testId && Number(document.getElementById("dbotsStake").value)===2 && DBots.moneyFor(testId).martingale'));
   }
@@ -257,6 +263,28 @@ function seedDigits(sym, digits) {
   await waitFor(()=>ev('DBots.pending != null'));
   check('clicking computed Matches 7 actually buys and updates prediction', ev(`DBots.running && DBots.cfg.barrier===7 && requests.some(r=>r.proposal && r.contract_type==='DIGITMATCH' && r.barrier==='7' && (r.underlying_symbol||r.symbol)==='R_50')`));
   ev(`DBots.stop('test'); watchHandler({proposal_open_contract:{contract_id:DBots.pending,is_sold:1,profit:0,status:'won',buy_price:2,payout:2}})`);
+  // Proposal rejection is known not to have placed an order; retry only on a later tick.
+  ev(`window.requests=[];proposalBackoffUntil=0;proposalRateStrikes=0;proposalRateLast=0;socket.request=req=>{requests.push(req);if(req.proposal)return Promise.reject({code:'RateLimit',message:'You have reached the rate limit for proposal.'});return Promise.resolve({})};runSignalBot(stopSig,null)`);
+  await waitFor(()=>ev('proposalBackoffRemaining()>0 && !DBots.signalTradeInFlight'));
+  check('signal proposal rate limit pauses without buying or stopping',ev(`DBots.running && !DBots.busy && requests.filter(r=>r.proposal).length===1 && requests.every(r=>!r.buy)`));
+  ev(`Markets.push('R_50',{epoch:${++epoch},quote:'1000.0007',symbol:'R_50'});Markets.push('R_50',{epoch:${++epoch},quote:'1000.0007',symbol:'R_50'})`);await sleep(10);
+  check('rate-limited signal bot sends no proposals during backoff',ev(`requests.length===1`));
+  ev(`proposalBackoffUntil=0;socket.request=req=>{requests.push(req);if(req.proposal)return Promise.resolve({proposal:{id:'after-pause',ask_price:2}});if(req.buy)return Promise.resolve({buy:{contract_id:812,buy_price:2,payout:4}});return Promise.resolve({})};Markets.push('R_50',{epoch:${++epoch},quote:'1000.0007',symbol:'R_50'})`);
+  await waitFor(()=>ev('DBots.pending===812'));
+  check('signal bot resumes same contract on the next tick after backoff',ev(`DBots.running && requests.filter(r=>r.proposal).length===2 && requests[1].contract_type==='DIGITMATCH' && requests[1].barrier==='7' && requests.filter(r=>r.buy).length===1`));
+  ev(`watchHandler({proposal_open_contract:{contract_id:812,is_sold:1,profit:0,status:'won',buy_price:2,payout:2}});socket.request=req=>{requests.push(req);if(req.proposal)return Promise.resolve({proposal:{id:'qbuy',ask_price:2}});if(req.buy)return Promise.reject({code:'RateLimit',message:'rate limit for buy'});return Promise.resolve({})};Markets.push('R_50',{epoch:${++epoch},quote:'1000.0007',symbol:'R_50'})`);
+  await waitFor(()=>ev('!DBots.running'));
+  check('rate-limited buy is not automatically retried',ev(`!DBots.running && requests.filter(r=>r.buy).length===2`));
+  ev(`proposalBackoffUntil=0;proposalRateStrikes=0;proposalRateLast=0`);
+  ev(`openFreeBot('direct');DBots.applyEdit('market','R_50');window.requests=[];socket.request=req=>{requests.push(req);if(req.proposal)return Promise.reject({code:'RateLimit',message:'rate limit for proposal'});return Promise.resolve({})};DBots.start()`);await sleep(20);
+  ev(`Markets.push('R_50',{epoch:${++epoch},quote:'1000.0007',symbol:'R_50'})`);await sleep(20);
+  check('regular DBot pauses on proposal rate limit without buying',ev(`DBots.running && !DBots.busy && proposalBackoffRemaining()>0 && requests.filter(r=>r.proposal).length===1 && requests.every(r=>!r.buy)`));
+  ev(`Markets.push('R_50',{epoch:${++epoch},quote:'1000.0007',symbol:'R_50'})`);await sleep(10);
+  check('regular DBot ignores ticks during backoff',ev(`requests.filter(r=>r.proposal).length===1`));
+  ev(`proposalBackoffUntil=0;socket.request=req=>{requests.push(req);if(req.proposal)return Promise.resolve({proposal:{id:'dbot-recovered',ask_price:1}});if(req.buy)return Promise.resolve({buy:{contract_id:813,buy_price:1,payout:2}});return Promise.resolve({})};Markets.push('R_50',{epoch:${++epoch},quote:'1000.0007',symbol:'R_50'})`);
+  await waitFor(()=>ev('DBots.pending===813'));
+  check('regular DBot resumes after backoff',ev(`DBots.running && requests.filter(r=>r.buy).length===1 && DBots.pending===813`));
+  ev(`DBots.stop('test');watchHandler({proposal_open_contract:{contract_id:813,is_sold:1,profit:0,status:'won',buy_price:1,payout:1}});proposalBackoffUntil=0;proposalRateStrikes=0;proposalRateLast=0;openFreeBot('matchbot');DBots.applyEdit('market','R_50')`);
   // A timed-out buy might have reached Deriv; never silently buy again.
   ev(`window.requests=[]; socket.request=req=>{requests.push(req); if(req.proposal) return Promise.resolve({proposal:{id:'uncertain',ask_price:2}}); if(req.buy) return Promise.reject({code:'TIMEOUT',message:'buy timeout'}); return Promise.resolve({});};
       runSignalBot(stopSig,null)`);

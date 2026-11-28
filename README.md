@@ -195,28 +195,22 @@ value (or the trade-option field, or a purchase-block field), including the
 
 ## 3c. Landing page and the OAuth gate
 
-`landing.html` is the public front door. `index.html` starts with a small
-`<script>` gate:
+`index.html` contains a welcome screen shown once per tab session. Its animated
+prices are illustrative simulations; the terminal uses Deriv's live data.
+`landing.html` remains available as a separate landing page.
 
 | Visitor arrives at | What happens |
 | --- | --- |
-| `/` with no session | redirected to `/landing.html` |
-| `/?app=1` | the terminal, gate skipped |
-| `/?code=…` or `/?state=…` or `/?error=…` | the terminal — redirecting these would drop the OAuth code before it is exchanged |
-| `/` with a session in the tab | the terminal |
+| `/` without a session | the embedded welcome appears; Launch opens the terminal |
+| `/` after Launch in the same tab, or with a session | the terminal |
+| `/?app=1` | the terminal directly |
+| `/?code=…`, `/?state=…` or `/?error=…` | the terminal, allowing OAuth callback processing |
 
-**The rule to preserve:** landing login and terminal CTAs point at **`/?app=1`**, never at `/`. The separate sign-up button opens Deriv's official registration page in a new tab; users return here to log in.
-`location.pathname` is still exactly `/` there, so `currentRedirectUri()`
-returns the registered `https://the-last-weld.vercel.app/` and the code exchange
-keeps working. Auth that pointed at `/` would bounce a logged-out visitor
-straight back to the landing page in a loop, and any other path would break the
-redirect URI match. `?app=1` is deliberately kept in the address bar when the
-callback params are stripped, so a refresh right after login does not eject the
-user to the landing page mid-session.
-
-`landing.html` is static: system-font stack plus inline SVG only, with one tiny
-script that reveals a "Continue to the terminal" shortcut when a session already
-exists. No CDN, no framework, nothing to build.
+The welcome screen includes a link to Deriv's official sign-up page, opened in
+a new tab. Existing `landing.html` links to `/?app=1`. Both paths keep
+`location.pathname` at `/` so the registered OAuth redirect URI remains
+`https://the-last-weld.vercel.app/`. OAuth login requires the hosted serverless
+endpoints; the standalone offline copy is guest-only.
 
 ## 4. Deploy
 

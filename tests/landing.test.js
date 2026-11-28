@@ -11,6 +11,7 @@ function check(name, value) {
   else { failed++; console.log("  FAIL " + name); }
 }
 const login = doc.getElementById("loginBtn"), signup = doc.getElementById("signupBtn");
+check("standalone landing logo blinks every two seconds and respects reduced motion", !!doc.querySelector('.hero-mark .living-mark .logo-eye') && /\.hero-mark \.logo-eye\{[^}]*animation:logo-blink 2s/.test(html) && html.includes('prefers-reduced-motion:reduce'));
 check("sign-up is immediately next to the login button", !!login && login.nextElementSibling === signup);
 check("login still opens the terminal OAuth entry point", login && login.getAttribute("href") === "/?app=1");
 check("sign-up links directly to Deriv's official registration page", signup && signup.href === "https://home.deriv.com/dashboard/signup?lang=en");

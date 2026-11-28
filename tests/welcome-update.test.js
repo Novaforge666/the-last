@@ -20,6 +20,7 @@ function open(url, seen) {
   check('welcome source restores valid closing script tags', iframe && !iframe.srcdoc.includes('<\\/script>') && iframe.srcdoc.includes('</script>'));
   const welcome = new JSDOM(iframe.srcdoc).window.document;
   check('welcome features the original large animated emblem', !!welcome.querySelector('.hero-art img[src="/assets/tick-extinction-mark.webp"]') && welcome.querySelector('style').textContent.includes('mark-breathe'));
+  check('embedded welcome logo includes a two-second blinking eye', !!welcome.querySelector('.hero-art .living-mark .logo-eye') && /\.hero-art \.logo-eye\{[^}]*animation:logo-blink 2s/.test(welcome.querySelector('style').textContent));
   check('welcome greeting and reduced motion support are present', welcome.body.textContent.includes('Welcome to Tick Extinction') && welcome.querySelector('style').textContent.includes('prefers-reduced-motion'));
   const signup = welcome.querySelector('a[href="https://home.deriv.com/dashboard/signup?lang=en"]');
   check('embedded welcome retains official Deriv sign-up', signup && signup.target==='_blank' && signup.relList.contains('noopener') && signup.relList.contains('noreferrer'));

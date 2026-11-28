@@ -99,7 +99,10 @@ a{color:inherit}
 .hero-mark:before,.hero-mark:after{content:"";position:absolute;inset:6%;border:1px solid rgba(250,204,21,.18);border-radius:50%;pointer-events:none}
 .hero-mark:before{border-top-color:#facc15;animation:orbit 18s linear infinite}
 .hero-mark:after{inset:12%;border-style:dashed;animation:orbit 28s linear infinite reverse}
-.hero-mark img{display:block;width:84%;height:auto;border-radius:50%;mix-blend-mode:screen;animation:mark-breathe 4s ease-in-out infinite}
+.hero-mark .living-mark{position:relative;display:block;width:84%;aspect-ratio:1;mix-blend-mode:screen;animation:mark-breathe 4s ease-in-out infinite}
+.hero-mark .living-mark img{display:block;width:100%;height:auto;border-radius:50%}
+.hero-mark .logo-eye{position:absolute;left:39.8%;top:28.2%;width:20.4%;height:10.8%;transform:scaleY(0);transform-origin:center;animation:logo-blink 2s ease-in-out infinite;pointer-events:none}
+@keyframes logo-blink{0%,88%,100%{transform:scaleY(0)}93%,95%{transform:scaleY(1)}}
 @keyframes orbit{to{transform:rotate(360deg)}}
 @keyframes mark-breathe{0%,100%{transform:scale(.97);filter:drop-shadow(0 0 12px rgba(250,204,21,.18))}50%{transform:scale(1.02);filter:drop-shadow(0 0 28px rgba(250,204,21,.45))}}
 .kicker{
@@ -324,7 +327,7 @@ footer a:hover{color:var(--txt)}
       <a id="continueBtn" href="/">Continue to the terminal →</a>
     </div>
     </div>
-    <div class="hero-mark" aria-hidden="true"><img src="/assets/tick-extinction-mark.webp" alt="" width="1024" height="1024" /></div>
+    <div class="hero-mark" aria-hidden="true"><span class="living-mark"><img src="/assets/tick-extinction-mark.webp" alt="" width="768" height="768" /><svg class="logo-eye" viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true"><path d="M0 25 Q50 -25 100 25 Q50 75 0 25Z" fill="#101010"/><path d="M4 25 Q50 32 96 25" fill="none" stroke="#e9ae18" stroke-width="3" stroke-linecap="round"/></svg></span></div>
   </section>
 
   <!-- ================= features ================= -->

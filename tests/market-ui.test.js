@@ -82,6 +82,9 @@ function seedDigits(sym, digits) {
 (async () => {
   await waitFor(() => ev("socket.ws && socket.ws.readyState") === 1, 8000);
   await sleep(150);
+  check('primary navigation shares one container with the header across all six panes', ev(`document.querySelector('.app-navigation > header.topbar') && document.querySelector('.app-navigation > nav.tabbar') && document.querySelectorAll('.tabbar .tab').length===6 && !document.querySelector('.app-navigation #userMenu') && Array.from(document.querySelectorAll('.tabbar .tab')).every(t=>document.getElementById(t.getAttribute('aria-controls')))`));
+  check('mobile navigation is sticky and shows all tabs in a compact grid', ev(`Array.from(document.querySelectorAll('style')).some(s=>s.textContent.includes('.app-navigation{position:sticky;top:0') && s.textContent.includes('grid-template-columns:repeat(3,minmax(0,1fr))'))`));
+  check('navigation has a label and prominent active and keyboard-focus styles', ev(`document.querySelector('nav.tabbar').getAttribute('aria-label')==='Main navigation' && Array.from(document.querySelectorAll('style')).some(s=>s.textContent.includes('.tab:focus-visible') && s.textContent.includes('background:var(--acc);border-color:var(--acc)'))`));
   check('guest header shows login and no account identifier', ev(`!document.getElementById('btnLogin').classList.contains('hidden') && document.getElementById('btnLogout').classList.contains('hidden') && document.getElementById('acctId').textContent==='Not logged in'`));
   ev(`state.auth={loginid:'VRTC_PRIVATE',is_virtual:true};state.token='test';state.accountType='demo';renderAuth()`);
   check('demo header shows Demo rather than the user ID', ev(`document.getElementById('acctId').classList.contains('hidden') && document.getElementById('acctBadge').textContent==='Demo' && !document.getElementById('acctBlock').textContent.includes('VRTC_PRIVATE') && !document.getElementById('btnLogout').classList.contains('hidden')`));

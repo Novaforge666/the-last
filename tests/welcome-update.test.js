@@ -19,6 +19,8 @@ function open(url, seen) {
   const iframe = doc.querySelector('#tfWelcome iframe');
   check('welcome source restores valid closing script tags', iframe && !iframe.srcdoc.includes('<\\/script>') && iframe.srcdoc.includes('</script>'));
   const welcome = new JSDOM(iframe.srcdoc).window.document;
+  check('welcome features the original large animated emblem', !!welcome.querySelector('.hero-art img[src="/assets/tick-extinction-mark.webp"]') && welcome.querySelector('style').textContent.includes('mark-breathe'));
+  check('welcome greeting and reduced motion support are present', welcome.body.textContent.includes('Welcome to Tick Extinction') && welcome.querySelector('style').textContent.includes('prefers-reduced-motion'));
   const signup = welcome.querySelector('a[href="https://home.deriv.com/dashboard/signup?lang=en"]');
   check('embedded welcome retains official Deriv sign-up', signup && signup.target==='_blank' && signup.relList.contains('noopener') && signup.relList.contains('noreferrer'));
   check('welcome explicitly marks animation as simulated', welcome.body.textContent.includes('simulated ticks'));
@@ -38,6 +40,37 @@ function open(url, seen) {
     check(label+' bypasses welcome', !d.window.document.getElementById('tfWelcome'));
     d.window.close();
   }
+  // Simulate OAuth without contacting Deriv. The overlay must follow the real
+  // async work and must not cover account choice, failure messages or consent.
+  const auth = open('https://the-last-weld.vercel.app/?app=1', true);
+  await new Promise(resolve => auth.window.document.addEventListener('DOMContentLoaded', resolve, {once:true}));
+  const w = auth.window, adoc = w.document;
+  function callback() {
+    w.history.replaceState({}, '', '/?code=test&state=expected');
+    w.sessionStorage.setItem('tickforge.pkce.verifier', 'verifier');
+    w.sessionStorage.setItem('tickforge.pkce.state', 'expected');
+  }
+  callback();
+  w.eval(`exchangeOAuthCode = () => new Promise(resolve => { window.resolveExchange = resolve; });
+    fetchOptionsAccounts = () => Promise.resolve([{account_id:'D1',account_type:'demo'}]);
+    chooseOptionsAccount = () => { window.choiceUncovered = !document.getElementById('tfAuthLoading'); return Promise.resolve(null); };`);
+  const pending = w.eval('handleOAuthCallback()');
+  check('valid OAuth callback shows greeting while exchange is pending', !!adoc.querySelector('#tfAuthLoading') && adoc.querySelector('#tfAuthLoading').textContent.includes('Welcome back'));
+  w.resolveExchange({token:'fake'});
+  await pending;
+  check('account selection is never covered by loading dialog', w.choiceUncovered && !adoc.querySelector('#tfAuthLoading'));
+  callback();
+  w.eval("exchangeOAuthCode = () => Promise.reject(new Error('exchange failed'))");
+  await w.eval('handleOAuthCallback()');
+  check('OAuth failure removes loading and preserves error', !adoc.querySelector('#tfAuthLoading') && w.eval('state.loginFailed'));
+  callback();
+  w.eval("exchangeOAuthCode = () => new Promise(resolve => { window.resolveExchange = resolve; })");
+  const dismissed = w.eval('handleOAuthCallback()');
+  adoc.querySelector('#tfAuthLoading button').click();
+  check('loading can be dismissed without cancelling OAuth', !adoc.querySelector('#tfAuthLoading'));
+  w.resolveExchange({token:'fake'});
+  await dismissed;
+  auth.window.close();
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exitCode=failed?1:0;
 })().catch(e=>{console.error(e);process.exitCode=2});

@@ -16,6 +16,20 @@
 html.tf-landing{overflow:hidden}
 #tfWelcome{position:fixed;inset:0;z-index:9999;background:#070707}
 #tfWelcome iframe{width:100%;height:100%;border:0;display:block;background:#070707}
+#tfAuthLoading{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:22px;background:rgba(5,5,5,.96);color:#f5f5f5;font-family:system-ui,sans-serif}
+#tfAuthLoading[hidden]{display:none}
+.tf-auth-card{width:min(100%,430px);text-align:center;padding:32px 26px;border:1px solid rgba(250,204,21,.3);border-radius:24px;background:radial-gradient(circle at 50% 0%,rgba(250,204,21,.12),transparent 55%),#101010;box-shadow:0 24px 80px #000}
+.tf-auth-vector{position:relative;width:150px;height:150px;display:grid;place-items:center;margin:0 auto 22px}
+.tf-auth-vector:before,.tf-auth-vector:after{content:"";position:absolute;inset:0;border:1px solid rgba(250,204,21,.26);border-top:2px solid #facc15;border-radius:50%;animation:tf-orbit 3s linear infinite}
+.tf-auth-vector:after{inset:14px;border-color:rgba(250,204,21,.18);border-bottom:2px solid #facc15;animation-direction:reverse;animation-duration:2s}
+.tf-auth-vector img{width:90px;height:90px;object-fit:contain;border-radius:50%}
+.tf-auth-kicker{color:#facc15;font:700 10px/1.5 ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase}
+.tf-auth-card h2{font-size:28px;letter-spacing:-.04em;margin:10px 0}
+.tf-auth-card p{color:#b6b6bd;font-size:14px;line-height:1.6;margin:0 0 18px}
+.tf-auth-card button{background:transparent;border:1px solid #555;border-radius:999px;padding:9px 16px;color:#ddd;font:inherit;font-size:12px;cursor:pointer}
+.tf-auth-card button:focus-visible{outline:2px solid #facc15;outline-offset:3px}
+@keyframes tf-orbit{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.tf-auth-vector:before,.tf-auth-vector:after{animation:none}}
 </style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
@@ -386,6 +400,9 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .row.tight{gap:8px}
 .spacer{flex:1}
 
+/* Header and primary navigation share a sticky container on scrolling screens. */
+.app-navigation{flex:0 0 auto;position:relative;z-index:50}
+
 /* ---------------------------------------------------------------------------
    6. TABS
    --------------------------------------------------------------------------- */
@@ -401,33 +418,37 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 }
 .tabbar::-webkit-scrollbar{display:none}
 .tabbar-inner{
-  max-width:1560px;margin:0 auto;display:flex;gap:3px;min-width:max-content;
-  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-pill);
-  padding:3px;
+  max-width:1560px;margin:0 auto;display:flex;gap:5px;min-width:0;
+  background:var(--panel);border:1px solid var(--acc-line);border-radius:16px;
+  padding:5px;box-shadow:0 8px 26px -20px var(--acc-dim);
 }
 .tab{
-  appearance:none;border:0;background:transparent;color:var(--muted);
-  padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;
-  letter-spacing:0;text-transform:none;border-radius:var(--radius-pill);
-  transition:background .16s ease,color .16s ease;white-space:nowrap;
-  display:flex;align-items:center;gap:8px;
+  appearance:none;border:1px solid var(--line-2);background:var(--panel-2);color:var(--txt);
+  padding:9px 12px;font-family:var(--display);font-size:13px;font-weight:700;cursor:pointer;
+  letter-spacing:0;text-transform:none;border-radius:11px;
+  transition:background .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  flex:1 1 0;min-width:0;white-space:normal;text-align:center;line-height:1.2;
 }
+.tab > [data-i18n]{min-width:0;overflow-wrap:anywhere}
 .tab .n{
-  font-family:var(--mono);font-size:9.5px;color:var(--dim);letter-spacing:0;
-  padding:0;border:0;
+  font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:0;
+  padding:2px 4px;border:1px solid var(--line-3);border-radius:5px;
 }
-.tab:hover{color:var(--txt);background:var(--wash)}
+.tab:hover{color:var(--txt);background:var(--panel-3);border-color:var(--acc-line)}
+.tab:focus-visible{outline:2px solid var(--acc);outline-offset:2px;position:relative;z-index:1}
 .tab.active{
-  color:var(--acc-ink);background:var(--acc);font-weight:700;
-  box-shadow:0 8px 20px -12px rgba(250,204,21,.9);
+  color:var(--acc-ink);background:var(--acc);border-color:var(--acc);font-weight:800;
+  box-shadow:0 7px 18px -10px var(--acc-dim);
 }
-.tab.active .n{color:rgba(10,10,10,.55)}
+.tab.active .n{color:var(--acc-ink);border-color:currentColor;opacity:.65}
 .tab .pill{
   font-family:var(--mono);font-size:8.5px;font-weight:700;letter-spacing:.1em;
   background:rgba(10,10,10,.18);color:var(--acc-ink);
   border-radius:var(--radius-pill);padding:1px 6px;
 }
 .tab:not(.active) .pill{background:rgba(239,68,68,.16);color:#fca5a5}
+html[data-theme="light"] .tab:not(.active) .pill{color:#a12626}
 .tab.active .pill{background:rgba(10,10,10,.16);color:var(--acc-ink)}
 .tabpane{display:none;padding-top:14px}
 .tabpane.active{display:block;animation:fade .18s ease}
@@ -794,7 +815,7 @@ footer.foot .links a:hover{color:var(--acc)}
   .topbar-inner{padding:9px 12px;gap:8px}
   .brand-txt span{display:none}
   .conn .lbl{display:none}
-  .tabbar{top:53px;padding:0 6px}
+  .tabbar{padding:0 6px}
   .tab{padding:11px 10px;font-size:12.5px}
   .g-2,.g-3,.g-4{grid-template-columns:minmax(0,1fr)}
   .tick-hero{grid-template-columns:1fr;gap:10px}
@@ -1420,8 +1441,8 @@ html[data-theme="light"] .mt-block-pred .mt-digits button.active.current::after{
    page is allowed to scroll because there is no honest way to fit a chart
    plus a ticket on 390 px without making both useless. */
 @media (max-width:860px){
-  html,body{height:auto;overflow-y:auto;overflow-x:hidden}
-  body{min-height:100%}
+  html{height:auto;overflow-y:auto;overflow-x:clip}
+  body{height:auto;min-height:100%;overflow:visible}
   .app,.shell,.wrap{height:auto;min-height:0}
   .tabpane{overflow:visible !important;height:auto !important;min-height:0}
   body #pane-manual.tabpane.active{display:flex;flex-direction:column;height:auto;overflow:visible}
@@ -1433,13 +1454,14 @@ html[data-theme="light"] .mt-block-pred .mt-digits button.active.current::after{
   .mt-ticketcard > .panel-body{overflow:visible}
   .mt-mini{display:none}
   .mt-drawer-tab{bottom:16px}
-  .topbar{position:sticky;top:0;z-index:50}
+  .app-navigation{position:sticky;top:0;z-index:50}
+  .topbar{position:relative}
   .topbar-inner{flex-wrap:wrap;gap:8px;padding:9px 12px}
   .brand-txt span{display:none}
   .tabbar-inner{overflow-x:auto;scrollbar-width:none}
   .tabbar-inner::-webkit-scrollbar{display:none}
   .tab .n{display:none}
-  .tab{white-space:nowrap;padding:9px 12px;font-size:12px}
+  .tab{white-space:nowrap;padding:9px 12px;font-size:13px}
   .mt-block-pred .mt-digits button{padding:7px 0 11px}
   .mt-block-pred .mt-digits button b{font-size:15px}
   .mt-block-pred .mt-digits button s{font-size:9.5px}
@@ -1450,6 +1472,14 @@ html[data-theme="light"] .mt-block-pred .mt-digits button.active.current::after{
   .bl-canvas{min-height:420px;height:58vh}
   .bl-side{position:fixed;inset:auto 0 0 0;max-height:70vh;border-radius:14px 14px 0 0;z-index:75}
 }
+/* Keep every destination visible without horizontal scrolling on phones. */
+@media (max-width:860px){
+  .tabbar{overflow:visible;padding:4px 6px}
+  .tabbar-inner{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));min-width:0;width:100%;overflow:visible;border-radius:16px;gap:2px}
+  .tab{min-width:0;min-height:38px;justify-content:center;align-content:center;flex-wrap:wrap;text-align:center;white-space:normal;line-height:1.15;padding:5px 3px;gap:2px 4px}
+  .tab .pill{flex:0 0 auto;padding:1px 4px;font-size:8px}
+}
+
 
 /* Very small phones: trim the chrome further, never the trade buttons. */
 @media (max-width:420px){
@@ -2265,6 +2295,7 @@ body.bb-open #toasts{bottom:auto;top:10px}
 </style>
 
 <!-- =============================  TOP BAR  ============================= -->
+<div class="app-navigation">
 <header class="topbar">
   <h1 class="sr-only">Tick Extinction — Deriv trading terminal</h1>
   <div class="topbar-inner">
@@ -2302,6 +2333,19 @@ body.bb-open #toasts{bottom:auto;top:10px}
   </div>
 </header>
 
+<!-- =============================  TABS  ============================= -->
+<nav class="tabbar" aria-label="Main navigation">
+  <div class="tabbar-inner" role="tablist">
+    <button class="tab active" data-tab="manual" role="tab"><span class="n">01</span><span data-i18n="manual">Manual Trade</span></button>
+    <button class="tab" data-tab="bots" role="tab"><span class="n">02</span><span data-i18n="autoBots">Auto Bots</span> <span class="pill hidden" id="botTabPill">RUN</span></button>
+    <button class="tab" data-tab="freebots" role="tab"><span class="n">03</span><span data-i18n="freeBots">Free bots</span></button>
+    <button class="tab" data-tab="dbots" role="tab"><span class="n">04</span><span data-i18n="dbots">DBots</span> <span class="pill hidden" id="dbotsTabPill">RUN</span></button>
+    <button class="tab" data-tab="analysis" role="tab"><span class="n">05</span><span data-i18n="analysis">Analysis</span></button>
+    <button class="tab" data-tab="signals" role="tab"><span class="n">06</span><span data-i18n="entryPoints">Entry Points</span></button>
+  </div>
+</nav>
+</div><!-- .app-navigation -->
+
 <!-- Signed-in controls: collapsed by default and separate from the top bar. -->
 <aside class="user-menu hidden" id="userMenu" aria-label="Account controls">
   <button class="user-menu-toggle" id="userMenuToggle" type="button" aria-label="Open account menu" aria-expanded="false" aria-controls="userPanel">⋮</button>
@@ -2321,18 +2365,6 @@ body.bb-open #toasts{bottom:auto;top:10px}
     <button class="btn sm ghost hidden" id="btnLogout" type="button" data-i18n="logout">Log out</button>
   </section>
 </aside>
-
-<!-- =============================  TABS  ============================= -->
-<nav class="tabbar">
-  <div class="tabbar-inner" role="tablist">
-    <button class="tab active" data-tab="manual" role="tab"><span class="n">01</span><span data-i18n="manual">Manual Trade</span></button>
-    <button class="tab" data-tab="bots" role="tab"><span class="n">02</span><span data-i18n="autoBots">Auto Bots</span> <span class="pill hidden" id="botTabPill">RUN</span></button>
-    <button class="tab" data-tab="freebots" role="tab"><span class="n">03</span><span data-i18n="freeBots">Free bots</span></button>
-    <button class="tab" data-tab="dbots" role="tab"><span class="n">04</span><span data-i18n="dbots">DBots</span> <span class="pill hidden" id="dbotsTabPill">RUN</span></button>
-    <button class="tab" data-tab="analysis" role="tab"><span class="n">05</span><span data-i18n="analysis">Analysis</span></button>
-    <button class="tab" data-tab="signals" role="tab"><span class="n">06</span><span data-i18n="entryPoints">Entry Points</span></button>
-  </div>
-</nav>
 
 <div class="wrap">
 
@@ -4557,6 +4589,8 @@ async function finishOptionsLogin(token, kind) {
     setBanner("warn", "<b>No Options accounts found.</b> This Deriv login did not return an active Options trading account.");
     return false;
   }
+  // Never cover the account picker or real-money confirmation.
+  hideOAuthLoading();
   const choice = await chooseOptionsAccount(accounts, token, kind);
   if (!choice) return false;
   return connectOptionsAccount(choice.account, token, kind, { skipRealConfirm: choice.skipRealConfirm });
@@ -4589,6 +4623,21 @@ async function exchangeOAuthCode(code, verifier, redirectUri) {
   return { token: body.access_token, expiresAt };
 }
 
+function showOAuthLoading() {
+  hideOAuthLoading();
+  const box = document.createElement("div");
+  box.id = "tfAuthLoading";
+  box.setAttribute("role", "status");
+  box.setAttribute("aria-live", "polite");
+  box.innerHTML = '<div class="tf-auth-card"><div class="tf-auth-vector" aria-hidden="true"><img src="/assets/tick-extinction-mark.webp" alt=""></div><div class="tf-auth-kicker">Secure connection · OAuth</div><h2>Welcome back.</h2><p id="tfAuthLoadingMessage">Verifying your Deriv connection and preparing your terminal…</p><button type="button">Continue in background</button></div>';
+  box.querySelector("button").addEventListener("click", hideOAuthLoading);
+  document.body.appendChild(box);
+}
+function hideOAuthLoading() {
+  const box = document.getElementById("tfAuthLoading");
+  if (box) box.remove();
+}
+
 async function handleOAuthCallback() {
   const q = new URLSearchParams(location.search);
   const redirectUri = currentRedirectUri();
@@ -4612,8 +4661,11 @@ async function handleOAuthCallback() {
     setBanner("err", "<b>OAuth state mismatch.</b> The login response did not match this browser. Start the login again.");
     return false;
   }
+  showOAuthLoading();
   try {
     const session = await exchangeOAuthCode(code, verifier, redirectUri);
+    const message = document.getElementById("tfAuthLoadingMessage");
+    if (message) message.textContent = "Deriv authorization received. Loading your Options accounts…";
     return await finishOptionsLogin(session.token, "oauth");
   } catch (err) {
     const msg = (err && err.message) ? err.message : "Deriv did not accept the login code.";
@@ -4621,6 +4673,8 @@ async function handleOAuthCallback() {
     setBanner("err", "<b>OAuth login failed.</b> " + esc(msg));
     toast("OAuth login failed", msg, "err");
     return false;
+  } finally {
+    hideOAuthLoading();
   }
 }
 
@@ -11503,21 +11557,10 @@ initLanguage();
   --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
 }
-@media (prefers-color-scheme:light){
-  :root:not([data-theme="dark"]){
-    --bg:#f5f6f8;--panel:#fff;--panel-2:#f2f4f7;--line:#e3e6ea;--line-2:#d3d8de;
-    --txt:#0b0d10;--muted:#4b5563;--dim:#6b7280;
-    --acc:#facc15;--acc-soft:rgba(250,204,21,.22);--acc-line:rgba(161,98,7,.45);
-  }
-}
-:root[data-theme="light"]{
-  --bg:#f5f6f8;--panel:#fff;--panel-2:#f2f4f7;--line:#e3e6ea;--line-2:#d3d8de;
-  --txt:#0b0d10;--muted:#4b5563;--dim:#6b7280;--acc-soft:rgba(250,204,21,.22);--acc-line:rgba(161,98,7,.45);
-}
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
 *,*::before,*::after{box-sizing:inherit}
-body{margin:0;background:var(--bg);color:var(--txt);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+body{margin:0;background:radial-gradient(ellipse at 75% 10%,rgba(250,204,21,.09),transparent 34%),var(--bg);color:var(--txt);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
 a{color:inherit}
 .wrap{max-width:1120px;margin:0 auto;padding:0 22px}
 h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:-.02em;line-height:1.05}
@@ -11525,7 +11568,8 @@ h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:-.02em;line-height:1
 
 /* nav */
 nav{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
-.logo{font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:-.03em;text-decoration:none}
+.logo{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:-.03em;text-decoration:none}
+.logo img{width:38px;height:38px;border-radius:9px;object-fit:contain}
 .logo b{color:var(--acc)}
 .nav-links{display:flex;gap:26px;align-items:center;font-size:14px;color:var(--muted)}
 .nav-links a{text-decoration:none}.nav-links a:hover{color:var(--txt)}
@@ -11536,7 +11580,20 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:20px 0
 .btn.sm{padding:8px 16px;font-size:13px}
 
 /* hero */
-.hero{padding:64px 0 40px;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.welcome-note{display:flex;align-items:center;gap:12px;margin-top:20px;color:#d9bc56;font:700 10px/1.5 var(--mono);letter-spacing:.2em;text-transform:uppercase}
+.welcome-note:before{content:"✦";font-size:15px;color:var(--acc)}
+.welcome-note:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,rgba(250,204,21,.35),transparent)}
+.hero{padding:44px 0 40px;display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+.hero-art{position:relative;isolation:isolate;display:grid;place-items:center;min-width:0;aspect-ratio:1;background:radial-gradient(circle,rgba(250,204,21,.12),transparent 65%);border:1px solid rgba(250,204,21,.16);border-radius:28px;overflow:hidden}
+.hero-art:before,.hero-art:after{content:"";position:absolute;inset:6%;border:1px solid rgba(250,204,21,.18);border-radius:50%;pointer-events:none}
+.hero-art:before{border-top-color:#facc15;border-bottom-color:rgba(250,204,21,.5);animation:orbit 18s linear infinite}
+.hero-art:after{inset:12%;border-style:dashed;animation:orbit 28s linear infinite reverse}
+.hero-art img{position:relative;width:84%;height:auto;display:block;border-radius:50%;mix-blend-mode:screen;filter:drop-shadow(0 0 18px rgba(250,204,21,.2));animation:mark-breathe 4s ease-in-out infinite}
+.hero-art .art-label{position:absolute;bottom:5%;color:#c8aa4d;font:700 9px var(--mono);letter-spacing:.22em;text-transform:uppercase}
+@keyframes orbit{to{transform:rotate(360deg)}}
+@keyframes mark-breathe{0%,100%{transform:scale(.97);filter:drop-shadow(0 0 12px rgba(250,204,21,.18))}50%{transform:scale(1.02);filter:drop-shadow(0 0 28px rgba(250,204,21,.45))}}
+.console{max-width:720px;margin:0 auto}
+
 .eyebrow{display:inline-flex;gap:8px;align-items:center;font-family:var(--mono);font-size:12px;color:var(--acc);border:1px solid var(--acc-line);background:var(--acc-soft);padding:6px 12px;border-radius:999px}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--up);box-shadow:0 0 0 0 var(--up);animation:pulse 1.6s infinite}
 @keyframes pulse{70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
@@ -11601,7 +11658,8 @@ footer a{color:var(--muted)}
 
 :focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
 @media (max-width:900px){
-  .hero{grid-template-columns:1fr;padding-top:36px}
+  .hero{grid-template-columns:1fr;padding-top:30px;gap:28px}
+  .hero-art{width:min(100%,480px);margin:0 auto}
   .grid{grid-template-columns:1fr 1fr}
   .steps{grid-template-columns:1fr 1fr}
   .step:nth-child(2){border-right:0}
@@ -11610,6 +11668,10 @@ footer a{color:var(--muted)}
   .nav-links a.hide-m{display:none}
 }
 @media (max-width:560px){
+  .wrap{padding:0 16px}
+  .logo{font-size:16px}
+  .logo img{width:32px;height:32px}
+  .hero-art{grid-row:1;width:min(100%,360px)}
   .grid{grid-template-columns:1fr}
   .steps{grid-template-columns:1fr}
   .step{border-right:0;border-bottom:1px solid var(--line)}
@@ -11623,7 +11685,7 @@ footer a{color:var(--muted)}
 <body>
 <div class="wrap">
   <nav>
-    <a class="logo" href="#top">Tick <b>Extinction</b></a>
+    <a class="logo" href="#top"><img src="/assets/tick-extinction-mark.webp" alt=""><span>Tick <b>Extinction</b></span></a>
     <div class="nav-links">
       <a class="hide-m" href="#features">Features</a>
       <a class="hide-m" href="#how">How it works</a>
@@ -11632,10 +11694,11 @@ footer a{color:var(--muted)}
     </div>
   </nav>
 
+  <div class="welcome-note">Welcome to Tick Extinction · Enter the signal</div>
   <header class="hero" id="top">
     <div>
       <span class="eyebrow"><span class="dot"></span>Live on Deriv synthetic indices</span>
-      <h1>Trade the tick.<br><em>Faster.</em></h1>
+      <h1>See beyond<br>the <em>tick.</em></h1>
       <p class="lede">A lightweight terminal for Deriv's volatility indices. Stream live ticks, trade in one tap, run DBot strategies, and screen ten markets at a glance. Nothing to install.</p>
       <div class="cta">
         <a class="btn pri" href="#launch" data-launch="1">Launch Tick Extinction →</a>
@@ -11645,7 +11708,13 @@ footer a{color:var(--muted)}
       <p class="fine">Log in with your own Deriv account (demo or real) through Deriv's official OAuth. Tick Extinction never sees your password.</p>
     </div>
 
-    <div class="console" aria-label="Illustration of the Tick Extinction tick view">
+    <div class="hero-art" aria-label="Tick Extinction emblem">
+      <img src="/assets/tick-extinction-mark.webp" alt="Tick Extinction logo" width="768" height="768">
+      <span class="art-label" aria-hidden="true">Observe · Analyse · Navigate</span>
+    </div>
+  </header>
+
+  <div class="console" aria-label="Illustration of the Tick Extinction tick view">
       <div class="c-head"><span>Volatility 50 Index</span><span>R_50</span></div>
       <div class="c-price" id="price">—</div>
       <svg class="chart" id="chart" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
@@ -11653,8 +11722,7 @@ footer a{color:var(--muted)}
       </svg>
       <div class="digits" id="digits"></div>
       <div class="c-note">Illustrative animation with simulated ticks. The app uses live Deriv data.</div>
-    </div>
-  </header>
+  </div>
 
   <section id="features">
     <div class="kick">What's inside</div>

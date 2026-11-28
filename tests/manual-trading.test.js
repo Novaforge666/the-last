@@ -100,7 +100,10 @@ async function waitFor(fn, timeoutMs) {
   ev(`window.reqs=[]; window.sameReq=ticketRequestFor('DIGITOVER'); state.proposal={id:'cached',ask_price:3,payout:4,__request:JSON.stringify(sameReq),__account:state.auth.loginid,__generation:socket.generation}`);
   ev(`renderProposal()`);
   check('documented quote without contract_type renders the correct payout and label', ev(`document.getElementById('ovPayout').textContent!=='—' && document.getElementById('pvSub').textContent.includes('Over')`));
+  ev(`window.beforeSeq=state.proposalSeq; window.refreshRequests=0; scheduleProposal=()=>{refreshRequests++}`);
   await ev(`instantBuy('up')`);
+  check('successful buy invalidates older quote batches and requests an immediate refresh', ev(`state.proposalSeq===beforeSeq+1 && refreshRequests===1`));
+  ev(`scheduleProposal=()=>{}`);
   check('matching cached quote still buys without an extra proposal round trip', ev(`reqs.length===1 && reqs[0].buy==='cached'`));
 
   ev(`state.proposal=null; window.reqs=[]; window.finishQuote=null; socket.request=req=>{reqs.push(req); if(req.proposal)return new Promise(resolve=>finishQuote=resolve); return Promise.resolve({});}; window.pendingBuy=instantBuy('up')`);

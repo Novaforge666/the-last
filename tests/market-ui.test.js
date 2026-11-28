@@ -82,9 +82,22 @@ function seedDigits(sym, digits) {
 (async () => {
   await waitFor(() => ev("socket.ws && socket.ws.readyState") === 1, 8000);
   await sleep(150);
-  check('primary navigation shares one container with the header across all six panes', ev(`document.querySelector('.app-navigation > header.topbar') && document.querySelector('.app-navigation > nav.tabbar') && document.querySelectorAll('.tabbar .tab').length===6 && !document.querySelector('.app-navigation #userMenu') && Array.from(document.querySelectorAll('.tabbar .tab')).every(t=>document.getElementById(t.getAttribute('aria-controls')))`));
+  check('primary navigation shares one container with the header across all seven panes', ev(`document.querySelector('.app-navigation > header.topbar') && document.querySelector('.app-navigation > nav.tabbar') && document.querySelectorAll('.tabbar .tab').length===7 && !document.querySelector('.app-navigation #userMenu') && Array.from(document.querySelectorAll('.tabbar .tab')).every(t=>document.getElementById(t.getAttribute('aria-controls')))`));
   check('mobile navigation is sticky and shows all tabs in a compact grid', ev(`Array.from(document.querySelectorAll('style')).some(s=>s.textContent.includes('.app-navigation{position:sticky;top:0') && s.textContent.includes('grid-template-columns:repeat(3,minmax(0,1fr))'))`));
   check('navigation has a label and prominent active and keyboard-focus styles', ev(`document.querySelector('nav.tabbar').getAttribute('aria-label')==='Main navigation' && Array.from(document.querySelectorAll('style')).some(s=>s.textContent.includes('.tab:focus-visible') && s.textContent.includes('background:var(--acc);border-color:var(--acc)'))`));
+  check('dashboard is the default, with six quick actions and unnumbered navigation', ev(`state.tab==='dashboard' && document.getElementById('pane-dashboard').classList.contains('active') && document.querySelectorAll('[data-quick-tab]').length===6 && !document.querySelector('.tabbar .tab .n')`));
+  check('dashboard guest greeting uses a safe fallback', ev(`document.getElementById('dashboardGreeting').textContent==='Ah, another Tuesday, trader. Hi.'`));
+  for (const tab of ['manual','bots','freebots','dbots','analysis','signals']) {
+    ev(`document.querySelector('[data-quick-tab="${tab}"]').click()`);
+    check(`dashboard quick action opens ${tab}`, ev(`state.tab===${JSON.stringify(tab)} && document.getElementById('pane-${tab}').classList.contains('active') && document.getElementById('tab-${tab}').getAttribute('aria-selected')==='true' && document.activeElement.id==='tab-${tab}'`));
+    ev(`document.getElementById('tab-dashboard').click()`);
+  }
+  ev(`state.market='R_75';document.getElementById('botMarket').dataset.touched='0';document.querySelector('[data-quick-tab="bots"]').click()`);
+  check('quick action retains Auto Bots market synchronization', ev(`document.getElementById('botMarket').value==='R_75'`));
+  ev(`document.getElementById('tab-dashboard').click(); state.optionsAccount={nickname:'<Nova>'};state.auth={loginid:'D',is_virtual:true};renderAuth()`);
+  check('dashboard uses Deriv nickname as safe text', ev(`document.getElementById('dashboardGreeting').textContent.includes('<Nova>') && document.getElementById('dashboardGreeting').children.length===0`));
+  ev(`state.auth=null;renderAuth();state.optionsAccount=null;state.market='R_50'`);
+  check('dashboard does not retain nickname after logout', ev(`document.getElementById('dashboardGreeting').textContent==='Ah, another Tuesday, trader. Hi.'`));
   check('guest header shows login and no account identifier', ev(`!document.getElementById('btnLogin').classList.contains('hidden') && document.getElementById('btnLogout').classList.contains('hidden') && document.getElementById('acctId').textContent==='Not logged in'`));
   ev(`state.auth={loginid:'VRTC_PRIVATE',is_virtual:true};state.token='test';state.accountType='demo';renderAuth()`);
   check('demo header shows Demo rather than the user ID', ev(`document.getElementById('acctId').classList.contains('hidden') && document.getElementById('acctBadge').textContent==='Demo' && !document.getElementById('acctBlock').textContent.includes('VRTC_PRIVATE') && !document.getElementById('btnLogout').classList.contains('hidden')`));
@@ -157,7 +170,7 @@ function seedDigits(sym, digits) {
   check('digit percentages sum to 100 and count actual digits', ev(`stats.counts[0]===2 && stats.counts[1]===1 && stats.counts[2]===3 && Math.abs(stats.shares.reduce((a,b)=>a+b,0)-100)<0.001`));
 
   // Every primary tab is navigable, with one active pane.
-  for (const tab of ['manual','bots','freebots','dbots','analysis','signals']) {
+  for (const tab of ['dashboard','manual','bots','freebots','dbots','analysis','signals']) {
     ev(`switchTab(${JSON.stringify(tab)})`);
     check(`${tab} tab opens exactly one active pane`, ev(`state.tab===${JSON.stringify(tab)} && document.querySelectorAll('.tabpane.active').length===1 && document.getElementById('pane-${tab}').classList.contains('active')`));
   }

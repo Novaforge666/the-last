@@ -69,7 +69,7 @@ async function waitFor(fn, timeoutMs) {
 (async () => {
   await waitFor(() => ev('socket.ws && socket.ws.readyState===1'));
   await sleep(150);
-  ev(`state.auth={loginid:'VRTC_TEST',is_virtual:true,currency:'USD'}; state.token='test'; state.accountType='demo'; state.balance=100; state.currency='USD';
+  ev(`switchTab('manual');state.auth={loginid:'VRTC_TEST',is_virtual:true,currency:'USD'}; state.token='test'; state.accountType='demo'; state.balance=100; state.currency='USD';
       window.realSubscribeOpenContract=subscribeOpenContract; window.realLoadProfitTable=loadProfitTable; window.realLoadMoreTrades=loadMoreTrades;
       scheduleProposal=()=>{}; subscribeOpenContract=()=>{}; loadProfitTable=()=>{};
       state.market='R_50'; state.stake=1; document.getElementById('ct').value='DIGITOVER'; document.getElementById('barrier').value='4'; document.getElementById('dur').value='1';

@@ -16,20 +16,26 @@
 html.tf-landing{overflow:hidden}
 #tfWelcome{position:fixed;inset:0;z-index:9999;background:#070707}
 #tfWelcome iframe{width:100%;height:100%;border:0;display:block;background:#070707}
-#tfAuthLoading{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:22px;background:rgba(5,5,5,.96);color:#f5f5f5;font-family:system-ui,sans-serif}
-#tfAuthLoading[hidden]{display:none}
-.tf-auth-card{width:min(100%,430px);text-align:center;padding:32px 26px;border:1px solid rgba(250,204,21,.3);border-radius:24px;background:radial-gradient(circle at 50% 0%,rgba(250,204,21,.12),transparent 55%),#101010;box-shadow:0 24px 80px #000}
-.tf-auth-vector{position:relative;width:150px;height:150px;display:grid;place-items:center;margin:0 auto 22px}
+#tfAuthLoading{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;overflow:hidden;padding:22px;background:#070707;color:#f5f5f5;font-family:system-ui,sans-serif}
+.tf-auth-watermark{position:absolute;width:min(160vw,950px);height:auto;opacity:.18;pointer-events:none;animation:tf-glow 4s ease-in-out infinite}
+.tf-auth-card{position:relative;width:min(100%,460px);text-align:center;padding:34px 28px;border:1px solid rgba(250,204,21,.36);border-radius:22px;background:radial-gradient(circle at 50% 0%,rgba(250,204,21,.12),transparent 55%),rgba(12,12,12,.88);box-shadow:0 24px 80px #000,inset 0 1px rgba(255,255,255,.05)}
+.tf-auth-vector{position:relative;width:150px;height:150px;display:grid;place-items:center;margin:0 auto 20px}
 .tf-auth-vector:before,.tf-auth-vector:after{content:"";position:absolute;inset:0;border:1px solid rgba(250,204,21,.26);border-top:2px solid #facc15;border-radius:50%;animation:tf-orbit 3s linear infinite}
-.tf-auth-vector:after{inset:14px;border-color:rgba(250,204,21,.18);border-bottom:2px solid #facc15;animation-direction:reverse;animation-duration:2s}
-.tf-auth-vector img{width:90px;height:90px;object-fit:contain;border-radius:50%}
-.tf-auth-kicker{color:#facc15;font:700 10px/1.5 ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase}
-.tf-auth-card h2{font-size:28px;letter-spacing:-.04em;margin:10px 0}
+.tf-auth-vector:after{inset:15px;border-color:rgba(250,204,21,.18);border-bottom:2px solid #facc15;animation-direction:reverse;animation-duration:2s}
+.tf-auth-vector svg{width:76px;height:76px;filter:drop-shadow(0 0 12px rgba(250,204,21,.45))}
+.tf-auth-kicker,.tf-auth-progress-label{color:#facc15;font:700 10px/1.5 ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase}
+.tf-auth-card h2{font-size:clamp(23px,6vw,31px);line-height:1.2;letter-spacing:-.04em;margin:12px 0}
 .tf-auth-card p{color:#b6b6bd;font-size:14px;line-height:1.6;margin:0 0 18px}
+.tf-auth-progress-label{display:flex;justify-content:space-between;color:#bba44a;letter-spacing:.12em;margin:0 0 8px}
+.tf-auth-track{height:4px;overflow:hidden;background:#29261b;border-radius:99px;margin-bottom:20px}
+.tf-auth-fill{width:100%;height:100%;transform-origin:left;background:#facc15;animation:tf-progress 5s linear forwards}
 .tf-auth-card button{background:transparent;border:1px solid #555;border-radius:999px;padding:9px 16px;color:#ddd;font:inherit;font-size:12px;cursor:pointer}
 .tf-auth-card button:focus-visible{outline:2px solid #facc15;outline-offset:3px}
 @keyframes tf-orbit{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.tf-auth-vector:before,.tf-auth-vector:after{animation:none}}
+@keyframes tf-glow{0%,100%{opacity:.15;transform:scale(.98)}50%{opacity:.28;transform:scale(1.02)}}
+@keyframes tf-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){.tf-auth-vector:before,.tf-auth-vector:after,.tf-auth-watermark,.tf-auth-fill{animation:none}}
+
 </style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
@@ -416,6 +422,24 @@ input[type=range]{width:100%;accent-color:var(--acc)}
   scrollbar-width:none;
   -webkit-overflow-scrolling:touch;
 }
+/* Dashboard */
+#pane-dashboard{overflow-y:auto;padding:24px 0 32px}
+.dashboard-content{width:min(100%,1080px);margin:0 auto}
+.dashboard-welcome{position:relative;isolation:isolate;overflow:hidden;min-height:220px;display:flex;align-items:center;padding:36px 42px;border:1px solid var(--acc-line);border-radius:22px;background:linear-gradient(115deg,var(--panel),var(--bg-2));box-shadow:var(--shadow)}
+.dashboard-welcome:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 85% 50%,rgba(250,204,21,.12),transparent 42%);z-index:-1}
+.dashboard-welcome-copy{position:relative;z-index:1;max-width:75%}
+.dashboard-eyebrow{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.16em;color:var(--acc-dim)}
+.dashboard-welcome h1{margin:14px 0 0;font-family:var(--display);font-size:clamp(27px,4vw,48px);font-weight:800;letter-spacing:-.035em;line-height:1.16;overflow-wrap:anywhere}
+.dashboard-welcome img{position:absolute;right:2%;top:50%;transform:translateY(-50%);width:min(29%,230px);height:auto;border-radius:50%;opacity:.75}
+.dashboard-actions{margin:32px 0}
+.dashboard-actions h2{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+.dashboard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.dashboard-grid button{appearance:none;cursor:pointer;min-height:74px;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:18px;border:1px solid var(--line-2);border-radius:14px;background:var(--panel);color:var(--txt);font-family:var(--display);font-size:15px;font-weight:700;transition:border-color .16s,background .16s,transform .16s}
+.dashboard-grid button span:first-child{overflow-wrap:anywhere;min-width:0}
+.dashboard-grid button:hover{border-color:var(--acc-line);background:var(--panel-2);transform:translateY(-2px)}
+.dashboard-grid button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media(max-width:600px){#pane-dashboard{padding:16px 0 26px}.dashboard-welcome{min-height:190px;padding:26px 22px}.dashboard-welcome-copy{max-width:85%}.dashboard-welcome img{width:42%;right:-5%;opacity:.22}.dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-grid button{min-height:70px;font-size:14px;padding:14px}.dashboard-actions{margin-top:25px}}
+@media(prefers-reduced-motion:reduce){.dashboard-grid button{transition:none}}
 .tabbar::-webkit-scrollbar{display:none}
 .tabbar-inner{
   max-width:1560px;margin:0 auto;display:flex;gap:5px;min-width:0;
@@ -431,17 +455,12 @@ input[type=range]{width:100%;accent-color:var(--acc)}
   flex:1 1 0;min-width:0;white-space:normal;text-align:center;line-height:1.2;
 }
 .tab > [data-i18n]{min-width:0;overflow-wrap:anywhere}
-.tab .n{
-  font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:0;
-  padding:2px 4px;border:1px solid var(--line-3);border-radius:5px;
-}
 .tab:hover{color:var(--txt);background:var(--panel-3);border-color:var(--acc-line)}
 .tab:focus-visible{outline:2px solid var(--acc);outline-offset:2px;position:relative;z-index:1}
 .tab.active{
   color:var(--acc-ink);background:var(--acc);border-color:var(--acc);font-weight:800;
   box-shadow:0 7px 18px -10px var(--acc-dim);
 }
-.tab.active .n{color:var(--acc-ink);border-color:currentColor;opacity:.65}
 .tab .pill{
   font-family:var(--mono);font-size:8.5px;font-weight:700;letter-spacing:.1em;
   background:rgba(10,10,10,.18);color:var(--acc-ink);
@@ -1460,7 +1479,6 @@ html[data-theme="light"] .mt-block-pred .mt-digits button.active.current::after{
   .brand-txt span{display:none}
   .tabbar-inner{overflow-x:auto;scrollbar-width:none}
   .tabbar-inner::-webkit-scrollbar{display:none}
-  .tab .n{display:none}
   .tab{white-space:nowrap;padding:9px 12px;font-size:13px}
   .mt-block-pred .mt-digits button{padding:7px 0 11px}
   .mt-block-pred .mt-digits button b{font-size:15px}
@@ -1476,6 +1494,7 @@ html[data-theme="light"] .mt-block-pred .mt-digits button.active.current::after{
 @media (max-width:860px){
   .tabbar{overflow:visible;padding:4px 6px}
   .tabbar-inner{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));min-width:0;width:100%;overflow:visible;border-radius:16px;gap:2px}
+  .tab[data-tab="dashboard"]{grid-column:1 / -1}
   .tab{min-width:0;min-height:38px;justify-content:center;align-content:center;flex-wrap:wrap;text-align:center;white-space:normal;line-height:1.15;padding:5px 3px;gap:2px 4px}
   .tab .pill{flex:0 0 auto;padding:1px 4px;font-size:8px}
 }
@@ -1483,6 +1502,8 @@ html[data-theme="light"] .mt-block-pred .mt-digits button.active.current::after{
 
 /* Very small phones: trim the chrome further, never the trade buttons. */
 @media (max-width:420px){
+  .acct{max-width:100%;min-width:0;flex-wrap:wrap}
+  .acct-actions{min-width:0;flex-wrap:wrap}
   .mt-trade-head{padding:5px 6px}
   .mt-block{padding:5px 7px}
   .mt-amount input{width:66px;font-size:15px}
@@ -2336,12 +2357,13 @@ body.bb-open #toasts{bottom:auto;top:10px}
 <!-- =============================  TABS  ============================= -->
 <nav class="tabbar" aria-label="Main navigation">
   <div class="tabbar-inner" role="tablist">
-    <button class="tab active" data-tab="manual" role="tab"><span class="n">01</span><span data-i18n="manual">Manual Trade</span></button>
-    <button class="tab" data-tab="bots" role="tab"><span class="n">02</span><span data-i18n="autoBots">Auto Bots</span> <span class="pill hidden" id="botTabPill">RUN</span></button>
-    <button class="tab" data-tab="freebots" role="tab"><span class="n">03</span><span data-i18n="freeBots">Free bots</span></button>
-    <button class="tab" data-tab="dbots" role="tab"><span class="n">04</span><span data-i18n="dbots">DBots</span> <span class="pill hidden" id="dbotsTabPill">RUN</span></button>
-    <button class="tab" data-tab="analysis" role="tab"><span class="n">05</span><span data-i18n="analysis">Analysis</span></button>
-    <button class="tab" data-tab="signals" role="tab"><span class="n">06</span><span data-i18n="entryPoints">Entry Points</span></button>
+    <button class="tab active" data-tab="dashboard" role="tab"><span data-i18n="dashboard">Dashboard</span></button>
+    <button class="tab" data-tab="manual" role="tab"><span data-i18n="manual">Manual Trade</span></button>
+    <button class="tab" data-tab="bots" role="tab"><span data-i18n="autoBots">Auto Bots</span> <span class="pill hidden" id="botTabPill">RUN</span></button>
+    <button class="tab" data-tab="freebots" role="tab"><span data-i18n="freeBots">Free bots</span></button>
+    <button class="tab" data-tab="dbots" role="tab"><span data-i18n="dbots">DBots</span> <span class="pill hidden" id="dbotsTabPill">RUN</span></button>
+    <button class="tab" data-tab="analysis" role="tab"><span data-i18n="analysis">Analysis</span></button>
+    <button class="tab" data-tab="signals" role="tab"><span data-i18n="entryPoints">Entry Points</span></button>
   </div>
 </nav>
 </div><!-- .app-navigation -->
@@ -2371,10 +2393,34 @@ body.bb-open #toasts{bottom:auto;top:10px}
   <!-- Global banner: connection / login / errors -->
   <div id="globalBanner" class="banner info hidden" style="margin-top:12px"></div>
 
+  <!-- Dashboard: a quiet starting point for the six workspaces. -->
+  <section class="tabpane active" id="pane-dashboard" role="tabpanel">
+    <div class="dashboard-content">
+      <div class="dashboard-welcome">
+        <div class="dashboard-welcome-copy">
+          <span class="dashboard-eyebrow">TICK EXTINCTION · DASHBOARD</span>
+          <h1 id="dashboardGreeting">Ah, another Tuesday, trader. Hi.</h1>
+        </div>
+        <img src="/assets/tick-extinction-mark.webp" alt="" aria-hidden="true" width="768" height="768">
+      </div>
+      <div class="dashboard-actions">
+        <h2 data-i18n="quickActions">Quick actions</h2>
+        <div class="dashboard-grid">
+          <button type="button" data-quick-tab="manual"><span data-i18n="manual">Manual Trade</span></button>
+          <button type="button" data-quick-tab="bots"><span data-i18n="autoBots">Auto Bots</span></button>
+          <button type="button" data-quick-tab="freebots"><span data-i18n="freeBots">Free bots</span></button>
+          <button type="button" data-quick-tab="dbots"><span data-i18n="dbots">DBots</span></button>
+          <button type="button" data-quick-tab="analysis"><span data-i18n="analysis">Analysis</span></button>
+          <button type="button" data-quick-tab="signals"><span data-i18n="entryPoints">Entry Points</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ================================================================== -->
-  <!-- TAB 1 — MANUAL TRADE (chart workspace + ticket + position grid)    -->
+  <!-- MANUAL TRADE (chart workspace + ticket + position grid)            -->
   <!-- ================================================================== -->
-  <section class="tabpane active" id="pane-manual" role="tabpanel">
+  <section class="tabpane" id="pane-manual" role="tabpanel">
     <div class="mt">
 
       <!-- ---------- Chart workspace ---------- -->
@@ -3644,7 +3690,7 @@ function fmtDuration(sec) {
    2. GLOBAL STATE
    --------------------------------------------------------------------------- */
 const state = {
-  tab: "manual",
+  tab: "dashboard",
   market: "R_50",
   currency: "USD",
   token: null,                 // OAuth token (sessionStorage only)
@@ -4529,6 +4575,8 @@ async function chooseOptionsAccount(accounts, token, kind) {
   const demo = accounts.find(a => a.status !== "inactive" && String(a.account_type || "").toLowerCase() === "demo");
   if (demo) return { account: demo, skipRealConfirm: false };
   if (accounts.length === 1) return { account: accounts[0], skipRealConfirm: false };
+  // Interactive choices must never be covered by the welcome sequence.
+  hideOAuthLoading();
   const picked = await showAccountPicker(accounts, token, kind);
   return picked ? { account: picked, skipRealConfirm: false } : null;
 }
@@ -4542,6 +4590,7 @@ async function connectOptionsAccount(account, token, kind, opts) {
   }
   const isReal = accountKind === "real";
   if (isReal && !opts.skipRealConfirm) {
+    hideOAuthLoading();
     const ok = await confirmDialog(
       "Connect real account?",
       "You are connecting a <b>real-money</b> Options account. Trades placed here spend real funds. Continue?",
@@ -4589,10 +4638,9 @@ async function finishOptionsLogin(token, kind) {
     setBanner("warn", "<b>No Options accounts found.</b> This Deriv login did not return an active Options trading account.");
     return false;
   }
-  // Never cover the account picker or real-money confirmation.
-  hideOAuthLoading();
   const choice = await chooseOptionsAccount(accounts, token, kind);
   if (!choice) return false;
+  updateOAuthGreeting(choice.account);
   return connectOptionsAccount(choice.account, token, kind, { skipRealConfirm: choice.skipRealConfirm });
 }
 
@@ -4623,20 +4671,43 @@ async function exchangeOAuthCode(code, verifier, redirectUri) {
   return { token: body.access_token, expiresAt };
 }
 
+let oauthWelcomeTimer = null;
+let oauthWelcomeDeadline = 0;
 function showOAuthLoading() {
   hideOAuthLoading();
   const box = document.createElement("div");
   box.id = "tfAuthLoading";
   box.setAttribute("role", "status");
   box.setAttribute("aria-live", "polite");
-  box.innerHTML = '<div class="tf-auth-card"><div class="tf-auth-vector" aria-hidden="true"><img src="/assets/tick-extinction-mark.webp" alt=""></div><div class="tf-auth-kicker">Secure connection · OAuth</div><h2>Welcome back.</h2><p id="tfAuthLoadingMessage">Verifying your Deriv connection and preparing your terminal…</p><button type="button">Continue in background</button></div>';
+  box.innerHTML = '<img class="tf-auth-watermark" src="/assets/tick-extinction-mark.webp" alt="" aria-hidden="true"><div class="tf-auth-card"><div class="tf-auth-vector" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none" stroke="#facc15" stroke-width="1.5"><path d="M40 7 70 61H10Z"/><path d="M40 17 61 55H19Z" opacity=".55"/><circle cx="40" cy="40" r="7"/><path d="M24 40 Q40 24 56 40 Q40 56 24 40Z"/><path d="M8 24h10M62 24h10M40 0v8M40 72v8" opacity=".65"/></svg></div><div class="tf-auth-kicker">Authorization received · Welcome sequence</div><h2 id="tfAuthGreeting">Ah, another Tuesday, trader. Hi.</h2><p>Preparing your terminal. Your connection can continue in the background.</p><div class="tf-auth-progress-label" aria-hidden="true"><span>Initializing interface</span><span>● ● ●</span></div><div class="tf-auth-track" aria-hidden="true"><div class="tf-auth-fill"></div></div><button type="button">Continue in background</button></div>';
   box.querySelector("button").addEventListener("click", hideOAuthLoading);
   document.body.appendChild(box);
+  oauthWelcomeDeadline = Date.now() + 5000;
+  oauthWelcomeTimer = setTimeout(hideOAuthLoading, 5000);
+}
+function dashboardGreetingText(account) {
+  const raw = account && typeof account.nickname === "string" ? account.nickname : "";
+  const nickname = raw.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 60) || "trader";
+  return "Ah, another Tuesday, " + nickname + ". Hi.";
+}
+function updateOAuthGreeting(account) {
+  const greeting = document.getElementById("tfAuthGreeting");
+  if (!greeting) return;
+  // Only use an actual nickname supplied by Deriv; never invent an identity or
+  // treat account IDs as names. textContent prevents markup injection.
+  greeting.textContent = dashboardGreetingText(account);
 }
 function hideOAuthLoading() {
+  if (oauthWelcomeTimer !== null) clearTimeout(oauthWelcomeTimer);
+  oauthWelcomeTimer = null;
+  oauthWelcomeDeadline = 0;
   const box = document.getElementById("tfAuthLoading");
   if (box) box.remove();
 }
+// Timers may be throttled in background tabs; dismiss immediately on return.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && oauthWelcomeDeadline && Date.now() >= oauthWelcomeDeadline) hideOAuthLoading();
+});
 
 async function handleOAuthCallback() {
   const q = new URLSearchParams(location.search);
@@ -4661,20 +4732,19 @@ async function handleOAuthCallback() {
     setBanner("err", "<b>OAuth state mismatch.</b> The login response did not match this browser. Start the login again.");
     return false;
   }
-  showOAuthLoading();
   try {
     const session = await exchangeOAuthCode(code, verifier, redirectUri);
-    const message = document.getElementById("tfAuthLoadingMessage");
-    if (message) message.textContent = "Deriv authorization received. Loading your Options accounts…";
-    return await finishOptionsLogin(session.token, "oauth");
+    showOAuthLoading();
+    const connected = await finishOptionsLogin(session.token, "oauth");
+    if (!connected) hideOAuthLoading();
+    return connected;
   } catch (err) {
     const msg = (err && err.message) ? err.message : "Deriv did not accept the login code.";
+    hideOAuthLoading();
     state.loginFailed = true;
     setBanner("err", "<b>OAuth login failed.</b> " + esc(msg));
     toast("OAuth login failed", msg, "err");
     return false;
-  } finally {
-    hideOAuthLoading();
   }
 }
 
@@ -4829,10 +4899,10 @@ socket.on("error", e => {
 // the full financial terminology has been reviewed.
 const LANGUAGE_KEY = "tickforge.language.v1";
 const LANGUAGE_TEXT = {
-  en: {accountControls:"Account controls", theme:"Theme", language:"Language", logout:"Log out", login:"Log in", manual:"Manual Trade", autoBots:"Auto Bots", freeBots:"Free bots", dbots:"DBots", analysis:"Analysis", entryPoints:"Entry Points", openMenu:"Open account menu", closeMenu:"Close account menu", lightTheme:"Switch to light theme", darkTheme:"Switch to dark theme", partialTranslation:"Navigation and account controls are translated. Trading and risk details remain in English."},
-  es: {accountControls:"Controles de cuenta", theme:"Tema", language:"Idioma", logout:"Cerrar sesión", login:"Iniciar sesión", manual:"Operación manual", autoBots:"Bots automáticos", freeBots:"Bots gratuitos", dbots:"DBots", analysis:"Análisis", entryPoints:"Puntos de entrada", openMenu:"Abrir menú de cuenta", closeMenu:"Cerrar menú de cuenta", lightTheme:"Cambiar al tema claro", darkTheme:"Cambiar al tema oscuro", partialTranslation:"La navegación y los controles de cuenta están traducidos. Los detalles de operaciones y riesgos permanecen en inglés."},
-  fr: {accountControls:"Commandes du compte", theme:"Thème", language:"Langue", logout:"Se déconnecter", login:"Se connecter", manual:"Trading manuel", autoBots:"Bots automatiques", freeBots:"Bots gratuits", dbots:"DBots", analysis:"Analyse", entryPoints:"Points d’entrée", openMenu:"Ouvrir le menu du compte", closeMenu:"Fermer le menu du compte", lightTheme:"Passer au thème clair", darkTheme:"Passer au thème sombre", partialTranslation:"La navigation et les commandes du compte sont traduites. Les détails des opérations et des risques restent en anglais."},
-  sw: {accountControls:"Mipangilio ya akaunti", theme:"Mandhari", language:"Lugha", logout:"Ondoka", login:"Ingia", manual:"Biashara ya mikono", autoBots:"Boti za kiotomatiki", freeBots:"Boti za bure", dbots:"DBots", analysis:"Uchanganuzi", entryPoints:"Sehemu za kuingia", openMenu:"Fungua menyu ya akaunti", closeMenu:"Funga menyu ya akaunti", lightTheme:"Badili hadi mandhari nyepesi", darkTheme:"Badili hadi mandhari nyeusi", partialTranslation:"Uelekezaji na mipangilio ya akaunti imetafsiriwa. Maelezo ya biashara na hatari yamesalia kwa Kiingereza."}
+  en: {dashboard:"Dashboard", quickActions:"Quick actions", accountControls:"Account controls", theme:"Theme", language:"Language", logout:"Log out", login:"Log in", manual:"Manual Trade", autoBots:"Auto Bots", freeBots:"Free bots", dbots:"DBots", analysis:"Analysis", entryPoints:"Entry Points", openMenu:"Open account menu", closeMenu:"Close account menu", lightTheme:"Switch to light theme", darkTheme:"Switch to dark theme", partialTranslation:"Navigation and account controls are translated. Trading and risk details remain in English."},
+  es: {dashboard:"Panel", quickActions:"Acciones rápidas", accountControls:"Controles de cuenta", theme:"Tema", language:"Idioma", logout:"Cerrar sesión", login:"Iniciar sesión", manual:"Operación manual", autoBots:"Bots automáticos", freeBots:"Bots gratuitos", dbots:"DBots", analysis:"Análisis", entryPoints:"Puntos de entrada", openMenu:"Abrir menú de cuenta", closeMenu:"Cerrar menú de cuenta", lightTheme:"Cambiar al tema claro", darkTheme:"Cambiar al tema oscuro", partialTranslation:"La navegación y los controles de cuenta están traducidos. Los detalles de operaciones y riesgos permanecen en inglés."},
+  fr: {dashboard:"Tableau de bord", quickActions:"Actions rapides", accountControls:"Commandes du compte", theme:"Thème", language:"Langue", logout:"Se déconnecter", login:"Se connecter", manual:"Trading manuel", autoBots:"Bots automatiques", freeBots:"Bots gratuits", dbots:"DBots", analysis:"Analyse", entryPoints:"Points d’entrée", openMenu:"Ouvrir le menu du compte", closeMenu:"Fermer le menu du compte", lightTheme:"Passer au thème clair", darkTheme:"Passer au thème sombre", partialTranslation:"La navigation et les commandes du compte sont traduites. Les détails des opérations et des risques restent en anglais."},
+  sw: {dashboard:"Dashibodi", quickActions:"Vitendo vya haraka", accountControls:"Mipangilio ya akaunti", theme:"Mandhari", language:"Lugha", logout:"Ondoka", login:"Ingia", manual:"Biashara ya mikono", autoBots:"Boti za kiotomatiki", freeBots:"Boti za bure", dbots:"DBots", analysis:"Uchanganuzi", entryPoints:"Sehemu za kuingia", openMenu:"Fungua menyu ya akaunti", closeMenu:"Funga menyu ya akaunti", lightTheme:"Badili hadi mandhari nyepesi", darkTheme:"Badili hadi mandhari nyeusi", partialTranslation:"Uelekezaji na mipangilio ya akaunti imetafsiriwa. Maelezo ya biashara na hatari yamesalia kwa Kiingereza."}
 };
 let currentLanguage = "en";
 function languageText(key) { return LANGUAGE_TEXT[currentLanguage][key] || LANGUAGE_TEXT.en[key] || key; }
@@ -4886,6 +4956,7 @@ document.addEventListener("keydown", e => {
 function renderAuth() {
   const a = state.auth;
   const loggedIn = !!a;
+  $id("dashboardGreeting").textContent = dashboardGreetingText(loggedIn ? state.optionsAccount : null);
   const returnFocus = !loggedIn && $id("userMenu").contains(document.activeElement);
   const theme = $id("themeToggle");
   const themeHome = loggedIn ? $id("sideThemeSlot") : $id("guestActions");
@@ -5115,6 +5186,12 @@ function switchTab(name) {
   }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
+document.querySelectorAll("[data-quick-tab]").forEach(button => {
+  button.addEventListener("click", () => {
+    const tab = document.getElementById("tab-" + button.dataset.quickTab);
+    if (tab) { tab.click(); tab.focus(); }
+  });
+});
 const primaryTabs = $$(".tab");
 primaryTabs.forEach(t => {
   const name = t.dataset.tab, pane = $id("pane-" + name);

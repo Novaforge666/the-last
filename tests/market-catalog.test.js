@@ -93,6 +93,7 @@ async function waitFor(fn, timeoutMs) {
   ev(`Markets.ensure=ensureBefore`);
   await ev(`Markets.ensure('cryBTCUSD')`);
   check('selected Entry market requests history and live subscription', frames.some(f=>f.ticks==='cryBTCUSD') && frames.some(f=>f.ticks_history==='cryBTCUSD'));
+  await waitFor(()=>ev(`state.signals.length>0`));
   check('loaded Entry market computes its own signal cards', ev(`state.market==='cryBTCUSD' && state.signals.length>0 && document.getElementById('sigMarketName').textContent==='BTC/USD'`));
   ev(`renderScan([{sym:'frxEURUSD',best:computeSignal(signalDefs()[0],Array(100).fill(5),sigConfig()),digits:100}]); document.querySelector('#scanBody button[data-sym="frxEURUSD"]').click()`);
   check('opening a scan result updates the Entry market selector', ev(`state.market==='frxEURUSD' && document.getElementById('signalMarket').value==='frxEURUSD'`));

@@ -2661,7 +2661,8 @@ body.bb-open #toasts{bottom:auto;top:10px}
             <label class="field">
               <span class="lbl">Bot strategy</span>
               <select id="botStrategy">
-                <option value="streak">1 · Digit streak — trade after N consecutive digits above/below the barrier</option>
+                <option value="auto_scan">Auto scan · choose market and contract</option>
+                <option value="streak" selected>1 · Digit streak — trade after N consecutive digits above/below the barrier</option>
                 <option value="frequency">2 · Digit frequency threshold — hit a hot or cold digit</option>
                 <option value="evenodd">3 · Even/Odd imbalance</option>
                 <option value="martingale">4 · Martingale recovery — multiplier &amp; max steps</option>
@@ -2676,7 +2677,7 @@ body.bb-open #toasts{bottom:auto;top:10px}
           <div class="panel-head"><h3>Bot settings</h3></div>
           <div class="panel-body">
             <div class="grid g-2">
-              <label class="field">
+              <label class="field auto-fixed-setting">
                 <span class="lbl">Market</span>
                 <select id="botMarket">
                   <option value="R_10">Volatility 10</option>
@@ -2691,7 +2692,7 @@ body.bb-open #toasts{bottom:auto;top:10px}
                   <option value="1HZ100V">Volatility 100 (1s)</option>
                 </select>
               </label>
-              <label class="field">
+              <label class="field auto-fixed-setting">
                 <span class="lbl">Contract</span>
                 <select id="botContract">
                   <option value="DIGITOVER">Digit Over</option>
@@ -2705,30 +2706,30 @@ body.bb-open #toasts{bottom:auto;top:10px}
                 </select>
               </label>
               <label class="field">
-                <span class="lbl">Stake (USD)</span>
+                <span class="lbl">Stake (account currency)</span>
                 <input type="number" id="botStake" value="1" min="0.35" step="0.35" inputmode="decimal" />
               </label>
-              <label class="field">
+              <label class="field auto-fixed-setting">
                 <span class="lbl">Duration (ticks)</span>
                 <input type="number" id="botTicks" value="5" min="1" max="10" step="1" inputmode="numeric" />
               </label>
               <label class="field">
-                <span class="lbl">Take profit (USD)</span>
+                <span class="lbl">Take profit (account currency)</span>
                 <input type="number" id="botTP" value="10" min="0" step="0.5" inputmode="decimal" />
               </label>
               <label class="field">
-                <span class="lbl">Stop loss (USD)</span>
+                <span class="lbl">Stop loss (account currency)</span>
                 <input type="number" id="botSL" value="10" min="0" step="0.5" inputmode="decimal" />
               </label>
               <label class="field">
                 <span class="lbl">Max consecutive losses</span>
                 <input type="number" id="botMaxLoss" value="3" min="1" step="1" inputmode="numeric" />
               </label>
-              <label class="field">
+              <label class="field auto-fixed-setting">
                 <span class="lbl">Cooldown (seconds)</span>
                 <input type="number" id="botCooldown" value="5" min="0" step="1" inputmode="numeric" />
               </label>
-              <label class="field">
+              <label class="field auto-fixed-setting">
                 <span class="lbl">Execution mode</span>
                 <select id="botMode">
                   <option value="continuous" selected>Continuous — trade every tick after entry</option>
@@ -4062,6 +4063,7 @@ const Markets = {
     // Different ticks can share both a second and a price, especially on
     // non-synthetic markets. Do not collapse consecutive live events.
     b.ticks.push(t);
+    b.lastLiveAt = Date.now();
     if (b.ticks.length > BUFFER_MAX) b.ticks.splice(0, b.ticks.length - BUFFER_MAX);
     this.listeners.forEach(fn => { try { fn(sym, t, b); } catch (e) { console.error(e); } });
   },
@@ -4714,7 +4716,7 @@ socket.on("status", ({ status }) => {
   if (status !== "closed" && status !== "offline" && status !== "connecting" && status !== "reconnecting") return;
   // A new connection may have missed ticks; never merge an old buffer into
   // the fresh history or use it as a complete signal window.
-  Markets.data.forEach(buf => { buf.primed = false; buf.primedAt = 0; buf.live = false; buf.ticks = []; });
+  Markets.data.forEach(buf => { buf.primed = false; buf.primedAt = 0; buf.live = false; buf.lastLiveAt = 0; buf.ticks = []; });
   state.lastTick = null; state.prevTick = null;
   if (state.tab === "signals") renderSignals();
   if (state.tab === "analysis") renderAnalysis();
@@ -5155,7 +5157,7 @@ async function loadMarketCatalog() {
       : selected.suspended ? "Market suspended by Deriv." : selected.exchangeOpen === false ? "Market closed; quotes may be unavailable."
       : "Markets from Deriv · contract availability varies", false);
     updateBuyState();
-    if (state.bot.running && state.bot.cfg && !marketIsTradable(state.bot.cfg.market)) stopBot("Market closed or unavailable.");
+    if (state.bot.running && state.bot.cfg && state.bot.cfg.strategy !== "auto_scan" && !marketIsTradable(state.bot.cfg.market)) stopBot("Market closed or unavailable.");
     if (DBots.running && DBots.cfg && !marketIsTradable(DBots.cfg.market)) DBots.stop("Market closed or unavailable.");
     // A saved bot may have been opened before its market metadata arrived.
     if (!DBots.running && !DBots.starting && !DBots.busy && DBots.cfg && !DBots.cfg.market && MARKETS[DBots.cfg.symbol]) {
@@ -7414,7 +7416,14 @@ function renderStrategyParams() {
   const contract = $("#botContract").value;
   const isDigit = DIGIT_CONTRACTS.indexOf(contract) >= 0;
 
-  if (strategy === "streak") {
+  $$("#pane-bots .auto-fixed-setting").forEach(el => el.classList.toggle("hidden", strategy === "auto_scan"));
+  if (strategy === "auto_scan") {
+    host.innerHTML = '<label class="chk"><input type="checkbox" id="autoMartingale" /> Enable martingale after a loss</label>' +
+      '<div class="grid g-2" style="margin-top:10px">' +
+      '<label class="field"><span class="lbl">Martingale multiplier</span><input type="number" id="spMult" value="2" min="1.05" max="5" step="0.05" /></label>' +
+      '<label class="field"><span class="lbl">Maximum martingale steps</span><input type="number" id="spMaxSteps" value="3" min="1" max="8" step="1" /></label></div>';
+    $("#stratNote").innerHTML = "Scans a random sample of up to five open markets at a time, across the terminal’s digit contracts and Rise/Fall. Rise/Fall uses a simple momentum rule: at least 7 of the last 10 price changes in the same direction, with net movement in that direction. It is unvalidated and does not reliably predict the next tick. Uses 1-tick contracts and rechecks the entry before buying. Unsupported markets or contracts are skipped. Scores compare past digit rates with a uniform-digit reference or recent directional moves with 50%; neither is a forecast or guaranteed edge. Martingale can rapidly increase losses; stop loss and take profit are checked after settlement and can be exceeded.";
+  } else if (strategy === "streak") {
     host.innerHTML =
       '<div class="grid g-2">' +
         '<label class="field"><span class="lbl">Trigger — digits</span><select id="spMode">' +
@@ -7470,13 +7479,14 @@ function renderStrategyParams() {
       "</div>";
     $("#stratNote").innerHTML = "After <b>N</b> consecutive ticks that would have lost your chosen contract, the bot enters. Each loss multiplies the next stake by the multiplier until it wins or the step limit is reached, then it resets. Martingale grows stake sizes fast — the ladder stop is the only brake.";
   }
-  if (!isDigit && strategy !== "martingale") {
+  if (!isDigit && strategy !== "martingale" && strategy !== "auto_scan") {
     $("#stratNote").innerHTML += ' <span class="warnc">Rise/Fall does not use digits — choose a digit contract for digit rules.</span>';
   }
   $("#stratParams").querySelectorAll("input,select").forEach(el => el.addEventListener("change", validateBotSettings));
   validateBotSettings();
 }
 
+["botStake", "botSL", "botTP"].forEach(id => $id(id).addEventListener("input", validateBotSettings));
 $("#botStrategy").addEventListener("change", renderStrategyParams);
 $("#botContract").addEventListener("change", () => { renderStrategyParams(); });
 $("#botMarket").addEventListener("change", () => { if (!state.bot.running) pushLog("sys", "Bot market set to " + MARKETS[$("#botMarket").value].name); });
@@ -7489,6 +7499,7 @@ function validateBotSettings() {
   let problem = "";
   if (!state.auth) problem = "Log in to Deriv to run a bot.";
   if (stake < 0.35) problem = "Stake must be at least 0.35.";
+  if ($("#botStrategy").value === "auto_scan" && (num($("#botSL").value) <= 0 || num($("#botTP").value) <= 0)) problem = "Auto scan requires a positive stop loss and take profit.";
   if (state.balance != null && stake > num(state.balance)) problem = "Stake is above your balance.";
   startBtn.disabled = !!problem || state.bot.running;
   const btnStop = $("#btnBotStop");
@@ -7516,7 +7527,13 @@ function botConfig() {
     barrier: 4
   };
   const val = id => { const el = $id(id); return el ? el.value : ""; };
-  if (cfg.strategy === "streak") {
+  if (cfg.strategy === "auto_scan") {
+    cfg.market = null; cfg.contract = null; cfg.ticks = 1; cfg.continuous = false; cfg.cooldown = 5;
+    cfg.martingale = !!$id("autoMartingale").checked;
+    cfg.multiplier = cfg.martingale ? clamp(num(val("spMult"), 2), 1.05, 5) : 1;
+    cfg.maxSteps = cfg.martingale ? clamp(Math.round(num(val("spMaxSteps"), 3)), 1, 8) : 0;
+    cfg.signal = { window: 100, trend: 50, streak: 3, cold: 8 };
+  } else if (cfg.strategy === "streak") {
     cfg.mode = val("spMode") || "above";
     cfg.n = clamp(Math.round(num(val("spN"), 4)), 1, 20);
     cfg.action = val("spAction") || "reversal";
@@ -7556,7 +7573,9 @@ $("#btnBotStart").addEventListener("click", async () => {
   const problem = validateBotSettings();
   if (problem) { toast("Check settings", problem, "warn"); return; }
   const cfg = botConfig();
-  if (!marketIsTradable(cfg.market)) { toast("Market unavailable", "Choose an open market before starting a bot.", "warn"); return; }
+  if (cfg.strategy !== "auto_scan" && !marketIsTradable(cfg.market)) { toast("Market unavailable", "Choose an open market before starting a bot.", "warn"); return; }
+  if (cfg.strategy === "auto_scan" && state.accountType !== "real" && state.accountType !== "demo") { toast("Account type unavailable", "Reconnect and select a demo or real account.", "warn"); return; }
+  if (cfg.strategy === "auto_scan" && (DBots.running || DBots.starting || DBots.busy || DBots.pending != null)) { toast("Another bot is active", "Stop the DBot and wait for its order to settle first.", "warn"); return; }
 
   if (state.balance != null && cfg.stake > num(state.balance)) {
     toast("Low balance", "Your stake is larger than the available balance.", "err");
@@ -7572,14 +7591,15 @@ $("#btnBotStart").addEventListener("click", async () => {
       "Strategy: <b>" + esc($("#botStrategy").selectedOptions[0].textContent.trim()) + "</b><br>" +
       "Stake: <b>" + esc(money(cfg.stake)) + "</b> → after losses up to <b>" +
       esc(money(cfg.stake * Math.pow(cfg.multiplier || 1, cfg.maxSteps || 0))) + "</b><br>" +
-      "Stop loss: <b>" + esc(cfg.sl ? money(cfg.sl) : "none") + "</b> · Take profit: <b>" + esc(cfg.tp ? money(cfg.tp) : "none") + "</b><br><br>" +
-      "Signals and bots do not guarantee profit. Only run this with money you can afford to lose.",
+      "Stop loss: <b>" + esc(cfg.sl ? money(cfg.sl) : "none") + "</b> · Take profit: <b>" + esc(cfg.tp ? money(cfg.tp) : "none") + "</b><br>" +
+      (cfg.strategy === "auto_scan" ? "Automatically selects markets and contracts including Rise/Fall; every trade is 1 tick. Momentum is unvalidated and cannot reliably predict the next tick. Limits are checked after settlement and may be exceeded.<br>" : "") + "<br>" +
+      "Signals and bots do not guarantee profit. Martingale can rapidly increase losses. Only run this with money you can afford to lose.",
       "I understand — start on REAL",
       true
     ); } finally { state.bot.starting = false; }
     if (!ok) { pushLog("warn", "Start cancelled on the real account."); return; }
     if (!state.auth || state.token !== startToken || state.auth.loginid !== startAccount || socket.status !== "open" || socket.generation !== startGeneration ||
-        !marketIsTradable(cfg.market) || JSON.stringify(botConfig()) !== JSON.stringify(cfg) || state.bot.running || state.bot.tradeInFlight || state.bot.pendingContract != null || state.bot.uncertainOrder || state.orderUncertain) {
+        (cfg.strategy !== "auto_scan" && !marketIsTradable(cfg.market)) || (cfg.strategy === "auto_scan" && (DBots.running || DBots.starting || DBots.busy || DBots.pending != null)) || JSON.stringify(botConfig()) !== JSON.stringify(cfg) || state.bot.running || state.bot.tradeInFlight || state.bot.pendingContract != null || state.bot.uncertainOrder || state.orderUncertain) {
       toast("Account or bot changed", "Check your settings and start again.", "warn"); return;
     }
   } else if (state.accountType === "demo") {
@@ -7609,6 +7629,13 @@ $("#btnBotStart").addEventListener("click", async () => {
   $("#botTabPill").classList.remove("hidden");
   renderBotStats();
   renderBotStatus();
+
+  if (cfg.strategy === "auto_scan") {
+    b.autoAccount = startAccount; b.autoToken = startToken; b.autoGeneration = startGeneration; b.autoSkipped = new Map();
+    pushLog("sys", "Auto scan started · random market samples · 1-tick digit and Rise/Fall contracts · stake " + money(cfg.stake) + (cfg.martingale ? " · martingale enabled" : " · flat stake"));
+    scheduleAutoScan(0);
+    return;
+  }
 
   pushLog("sys", "Bot started · " + cfg.strategy + " · " + MARKETS[cfg.market].name + " · " + CONTRACT_LABEL[cfg.contract] +
     (DIGIT_CONTRACTS.indexOf(cfg.contract) >= 0 ? " barrier " + cfg.barrier : "") + " · stake " + money(cfg.stake) +
@@ -7640,6 +7667,7 @@ function stopBot(reason) {
     return;
   }
   b.running = false;
+  clearTimeout(b.autoTimer); b.autoTimer = null;
   // An order already sent cannot be cancelled. Keep it watched and locked.
   if (!b.tradeInFlight && b.pendingContract == null) {
     b.busy = false;
@@ -7672,7 +7700,7 @@ function renderBotStats() {
   $("#botWinRate").textContent = total ? ((b.wins / total) * 100).toFixed(1) + "%" : "—";
   $("#botWinSub").textContent = b.wins + " W / " + b.losses + " L";
   $("#botNextStake").textContent = num(b.nextStake).toFixed(2);
-  $("#botStepSub").textContent = "step " + b.step + " / " + (b.strategy === "martingale" ? b.maxSteps : "flat");
+  $("#botStepSub").textContent = "step " + b.step + " / " + ((b.strategy === "martingale" || (b.strategy === "auto_scan" && b.cfg && b.cfg.martingale)) ? b.maxSteps : "flat");
   $("#botLossStreak").textContent = b.lossStreak;
   $("#botLossSub").textContent = "max " + (b.cfg ? b.cfg.maxLoss : num($("#botMaxLoss").value));
   const age = b.running ? fmtDuration((Date.now() - b.startedAt) / 1000) : "—";
@@ -7742,13 +7770,159 @@ function botEvaluate(cfg, digits) {
   return { fire: false, why: run + "/" + cfg.n };
 }
 
+/* Auto scan ranks descriptive digit and price-momentum signals from a random
+   sample. A snapshot cannot be traded until a live feed has synchronized and
+   the same entry still holds after quoting. None is a reliable prediction. */
+const AUTO_OVERUNDER = [];
+for (let d = 0; d <= 8; d++) AUTO_OVERUNDER.push({ id: "AUTO_O" + d, type: "DIGITOVER", barrier: d, label: "Over " + d });
+for (let d = 1; d <= 9; d++) AUTO_OVERUNDER.push({ id: "AUTO_U" + d, type: "DIGITUNDER", barrier: d, label: "Under " + d });
+const AUTO_DEFS = [...AUTO_OVERUNDER, ...SIGNAL_DEFS_MATCHES, ...SIGNAL_DEFS_EVENODD,
+  { id: "AUTO_RISE", type: "CALL", label: "Rise" }, { id: "AUTO_FALL", type: "PUT", label: "Fall" }];
+
+// Count the last ten price changes (newest price first). Flat ticks are not
+// counted as either direction. This heuristic has not been validated as a
+// predictor and does not imply a 50% baseline or a profitable edge.
+function autoMomentum(def, prices, cfg) {
+  if (!Array.isArray(prices) || prices.length < cfg.window || prices.slice(0, cfg.window).some(p => typeof p !== "number" || !Number.isFinite(p))) return { entry: false, score: 0 };
+  let up = 0, down = 0;
+  for (let i = 0; i < 10; i++) {
+    if (prices[i] > prices[i + 1]) up++;
+    else if (prices[i] < prices[i + 1]) down++;
+  }
+  const count = def.type === "CALL" ? up : down;
+  const net = prices[0] - prices[10];
+  const aligned = def.type === "CALL" ? net > 0 : net < 0;
+  return { entry: count >= 7 && aligned, score: (count - 5) * 10,
+    why: count + "/10 recent moves " + (def.type === "CALL" ? "up" : "down") + " · unvalidated momentum" };
+}
+function autoSignal(def, digits, prices, cfg) {
+  if (def.type === "CALL" || def.type === "PUT") return autoMomentum(def, prices, cfg);
+  if (digits.length < cfg.window) return { entry: false, score: 0 };
+  const signal = computeSignal(def, digits, cfg);
+  // Rank by signed historical excess, not the absolute deviation: a strong
+  // negative deviation should not outrank a positive one. This is only a
+  // heuristic; the uniform-digit reference need not hold for every market.
+  signal.score = signal.edge;
+  return signal;
+}
+function autoPrice(value) {
+  if (value == null || (typeof value === "string" && !value.trim())) return null;
+  const n = Number(value); return Number.isFinite(n) ? n : null;
+}
+async function autoScanHistory(sym, count) {
+  const b = Markets.buf(sym);
+  let raw;
+  if (socket.status === "open" && b.live && b.primed && b.ticks.length >= count) {
+    raw = b.ticks.slice(-count).map(t => t.quote);
+  } else {
+    const resp = await socket.request({ ticks_history: sym, end: "latest", count, style: "ticks" }, 25000, "auto scan " + sym);
+    if (!resp.history || !Array.isArray(resp.history.prices)) throw { message: "Incomplete tick history." };
+    Markets.setPrecision(sym, resp.pip_size);
+    raw = resp.history.prices.slice(-count);
+  }
+  raw.reverse();
+  return { prices: raw.map(autoPrice), digits: raw.map(p => autoPrice(p) === null ? null : lastDigit(p, sym)).filter(d => d !== null) };
+}
+function autoRunValid(runId) {
+  const b = state.bot;
+  return b.running && b.runId === runId && b.cfg && b.cfg.strategy === "auto_scan" &&
+    !!state.auth && state.auth.loginid === b.autoAccount && state.token === b.autoToken &&
+    socket.status === "open" && socket.generation === b.autoGeneration && !state.orderUncertain &&
+    !DBots.running && !DBots.starting && !DBots.busy && DBots.pending == null;
+}
+function autoRunInvalid(runId) {
+  if (autoRunValid(runId)) return false;
+  if (state.bot.running && state.bot.runId === runId) stopBot("Account, connection, or another bot changed during auto scan.");
+  return true;
+}
+function autoCandidateValid(sym, def, signalCfg, runId) {
+  if (!autoRunValid(runId) || !marketIsTradable(sym) || !def) return false;
+  const b = Markets.buf(sym), last = b.ticks[b.ticks.length - 1];
+  if (!b.live || !b.primed || !last || !b.lastLiveAt || Date.now() - b.lastLiveAt > 20000 || !last.epoch || Date.now() - last.epoch * 1000 > 20000 || last.epoch * 1000 > Date.now() + 10000) return false;
+  const digits = Markets.digits(sym, signalCfg.window);
+  const prices = b.ticks.slice(-signalCfg.window).reverse().map(t => autoPrice(t.quote));
+  return autoSignal(def, digits, prices, signalCfg).entry;
+}
+function scheduleAutoScan(delay) {
+  const b = state.bot;
+  if (!b.running || !b.cfg || b.cfg.strategy !== "auto_scan") return;
+  clearTimeout(b.autoTimer);
+  const runId = b.runId;
+  b.autoTimer = setTimeout(() => { b.autoTimer = null; autoScanCycle(runId); }, delay);
+}
+async function autoScanCycle(runId) {
+  const b = state.bot;
+  if (autoRunInvalid(runId) || b.busy || b.tradeInFlight || b.pendingContract != null) return;
+  const cfg = b.cfg;
+  if (state.balance != null && b.nextStake > num(state.balance)) { stopBot("next stake exceeds the balance."); return; }
+  b.busy = true; b.tradeInFlight = true;
+  let owned = null, pick = null;
+  try {
+    const syms = Object.keys(MARKETS).filter(marketIsTradable);
+    // Shuffle without relying on catalogue order; each cycle considers up to five.
+    for (let i = syms.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1)); [syms[i], syms[j]] = [syms[j], syms[i]];
+    }
+    const sample = syms.slice(0, 5);
+    if (!sample.length) { pushLog("warn", "Auto scan: no open markets available; retrying."); return; }
+    pushLog("sys", "Scanning " + sample.map(sym => MARKETS[sym].name).join(", ") + " for entries.");
+    const snapshots = await Promise.all(sample.map(async sym => {
+      try { return { sym, data: await autoScanHistory(sym, cfg.signal.window) }; }
+      catch (_) { return { sym, data: { digits: [], prices: [] } }; }
+    }));
+    if (autoRunInvalid(runId)) return;
+    const candidates = [];
+    snapshots.forEach(({ sym, data }) => {
+      if (!marketIsTradable(sym)) return;
+      AUTO_DEFS.forEach(def => {
+        const signal = autoSignal(def, data.digits, data.prices, cfg.signal);
+        const key = sym + ":" + def.type + ":" + (def.barrier == null ? "" : def.barrier);
+        if (signal.entry && (b.autoSkipped.get(key) || 0) <= Date.now()) candidates.push({ sym, def, score: signal.score, key });
+      });
+    });
+    candidates.sort((a, c) => c.score - a.score);
+    if (!candidates.length) { pushLog("sys", "No eligible entry in this sample; scanning again."); return; }
+    pick = candidates[0];
+    const buf = Markets.buf(pick.sym);
+    const ownsStream = !buf.live && !buf.subscribing;
+    if (ownsStream) owned = pick.sym;
+    await Markets.ensure(pick.sym);
+    if (!autoCandidateValid(pick.sym, pick.def, cfg.signal, runId)) {
+      pushLog("sys", "Entry on " + MARKETS[pick.sym].name + " changed or feed is not fresh; scanning again."); return;
+    }
+    pushLog("sys", "Selected " + MARKETS[pick.sym].name + " · " + pick.def.label + " · 1 tick. Ranking describes past ticks, not a reliable prediction.");
+    const tradeCfg = Object.assign({}, cfg, { market: pick.sym, contract: pick.def.type });
+    await placeBotTrade(tradeCfg, { contract: pick.def.type, barrier: pick.def.barrier, def: pick.def,
+      reason: MARKETS[pick.sym].name + " · " + pick.def.label });
+  } catch (err) {
+    if (autoRunInvalid(runId)) return;
+    if (err && err.code === "LOW_BALANCE") { stopBot("Next stake exceeds the balance."); return; }
+    if (err && err.code === "AUTO_BUY_REJECTED") { stopBot("Buy rejected: " + apiMessage(err)); return; }
+    if (err && ["TIMEOUT", "CLOSED", "SOCKET", "SEND"].includes(err.code)) { stopBot("Connection or request failed; check positions before restarting."); return; }
+    if (pick && (!err || err.code !== "STALE_SIGNAL")) b.autoSkipped.set(pick.key, Date.now() + 60000);
+    pushLog("warn", "Entry skipped: " + apiMessage(err) + " · scanning again.");
+  } finally {
+    // Only remove a temporary stream when no other visible or running feature
+    // has adopted it. Existing chart/bot subscriptions are never disturbed.
+    if (owned && owned !== state.market && !(DBots.running && DBots.cfg && DBots.cfg.market === owned)) {
+      socket.forget("ticks:" + owned);
+      const buf = Markets.buf(owned); buf.live = false; buf.primed = false; buf.ticks = []; buf.primedAt = 0; buf.lastLiveAt = 0;
+    }
+    if (b.runId === runId) {
+      b.tradeInFlight = false;
+      if (b.pendingContract == null) b.busy = false;
+      if (b.running && b.pendingContract == null) scheduleAutoScan(5000);
+    }
+  }
+}
+
 /* ---- tick driver ---- */
 let botEvalThrottle = 0;
 function botOnTick(sym) {
   const b = state.bot;
-  if (!b.running || b.busy || b.pendingContract) return;
+  if (!b.running || b.busy || b.tradeInFlight || b.pendingContract != null) return;
   const cfg = b.cfg;
-  if (!cfg || sym !== cfg.market) return;
+  if (!cfg || cfg.strategy === "auto_scan" || sym !== cfg.market) return;
   if (!marketIsTradable(sym)) { stopBot("Market closed or unavailable."); return; }
   // A strategy must not evaluate an incomplete post-connect history.
   if (!Markets.buf(sym).primed && !(cfg.continuous && b.armed)) return;
@@ -7807,6 +7981,8 @@ async function placeBotTrade(cfg, decision) {
   const b = state.bot;
   const runId = b.runId;
   try {
+  if (cfg.strategy === "auto_scan" && (state.orderUncertain || !state.auth || !state.token || socket.status !== "open")) throw { message: "Trading session is no longer available." };
+  if (cfg.strategy === "auto_scan" && state.balance != null && b.nextStake > num(state.balance)) throw { code: "LOW_BALANCE", message: "Next stake exceeds the balance." };
   const stake = Math.min(b.nextStake, state.balance != null ? num(state.balance) : b.nextStake);
   const contract = decision.contract || cfg.contract;
   const barrier = decision.barrier != null ? decision.barrier : cfg.barrier;
@@ -7829,6 +8005,7 @@ async function placeBotTrade(cfg, decision) {
   }
 
   if (!b.running || b.runId !== runId || !marketIsTradable(cfg.market)) throw { message: "Bot stopped or market unavailable before purchase." };
+  if (cfg.strategy === "auto_scan" && !autoCandidateValid(cfg.market, decision.def, cfg.signal, runId)) throw { code: "STALE_SIGNAL", message: "Entry changed while quoting." };
   let bresp;
   try {
     bresp = await socket.request({ buy: p.id, price: Number(p.ask_price) }, 25000, "bot buy");
@@ -7838,6 +8015,9 @@ async function placeBotTrade(cfg, decision) {
       markOrderUncertain();
       stopBot("Buy response lost — order status unknown.");
       toast("Order status unknown", "Check Deriv positions before restarting. Reload only after checking the account.", "warn");
+    }
+    if (cfg.strategy === "auto_scan" && !(err && ["TIMEOUT", "CLOSED", "SOCKET", "SEND"].includes(err.code))) {
+      throw { code: "AUTO_BUY_REJECTED", message: apiMessage(err) };
     }
     throw err;
   }
@@ -7851,7 +8031,7 @@ async function placeBotTrade(cfg, decision) {
   b.pendingContract = c.contract_id;
   b.lastStake = num(c.buy_price);
   pushLog("buy", "Bought " + c.contract_id + " · " + money(c.buy_price) + " → payout " + money(c.payout) +
-    " · " + cfg.ticks + " ticks · barrier " + (DIGIT_CONTRACTS.indexOf(contract) >= 0 ? barrier : "n/a"));
+    " · " + cfg.ticks + " ticks · barrier " + (BARRIER_CONTRACTS.includes(contract) ? barrier : "n/a"));
   renderBalance();
   // The bot's own watcher is the single source of truth for its accounting.
   botTrackContract(c.contract_id);
@@ -7879,6 +8059,7 @@ function botTrackContract(contractId) {
     }
     socket.forget("botpoc");
     b.pendingContract = null;
+    if (!b.tradeInFlight) b.busy = false;
     state.openContract = null;
     renderOpenContract();
     finishContract(c);
@@ -7905,7 +8086,7 @@ function botOnContractClosed(c) {
 
   // Stake progression: only the martingale strategy compounds.
   const cfg = b.cfg;
-  if (b.strategy === "martingale" && cfg) {
+  if (cfg && (b.strategy === "martingale" || (b.strategy === "auto_scan" && cfg.martingale))) {
     if (won) {
       b.step = 0;
       b.nextStake = b.baseStake;
@@ -7934,8 +8115,9 @@ function botOnContractClosed(c) {
     if (b.lossStreak >= cfg.maxLoss) { stopBot(cfg.maxLoss + " consecutive losses."); return; }
   }
   if (!won && b.nextStake > 0 && state.balance != null && b.nextStake > num(state.balance)) {
-    stopBot("next stake exceeds the balance.");
+    stopBot("next stake exceeds the balance."); return;
   }
+  if (b.running && cfg && cfg.strategy === "auto_scan") scheduleAutoScan(5000);
 }
 
 /* ---------------------------------------------------------------------------
@@ -9871,6 +10053,7 @@ const DBots = {
     }
     if (state.orderUncertain || this.uncertainOrder) { toast("Order status unknown", "Check Deriv positions before restarting. Reload only after checking the account.", "warn"); return; }
     if (this.running || this.starting || this.busy || this.pending != null) { toast("Bot busy", "Wait for the current order to finish.", "warn"); return; }
+    if (state.bot.cfg && state.bot.cfg.strategy === "auto_scan" && (state.bot.running || state.bot.starting || state.bot.tradeInFlight || state.bot.pendingContract != null)) { toast("Auto scan active", "Stop Auto scan and wait for its order to settle first.", "warn"); return; }
     if (!state.auth || !state.token) { toast("Login required", "Log in to Deriv before running a DBot.", "warn"); return; }
     if (socket.status !== "open") { toast("Connection unavailable", "Wait for Deriv to reconnect before starting a bot.", "warn"); return; }
     let cfg;
@@ -9980,7 +10163,8 @@ const DBots = {
       if (!ok) { this.log("warn", "Start cancelled on the real account."); return; }
       if (!state.auth || state.token !== startToken || state.auth.loginid !== startAccount ||
           socket.status !== "open" || socket.generation !== startGeneration || !marketIsTradable(cfg.market) ||
-          this.selectedId !== rec.id || rec.xml !== startXml || this.cfg !== cfg || this.running || this.pending != null || state.orderUncertain) {
+          this.selectedId !== rec.id || rec.xml !== startXml || this.cfg !== cfg || this.running || this.pending != null || state.orderUncertain ||
+          (state.bot.cfg && state.bot.cfg.strategy === "auto_scan" && (state.bot.running || state.bot.tradeInFlight || state.bot.pendingContract != null))) {
         toast("Bot settings changed", "Check the account and bot, then start again.", "warn"); return;
       }
     }

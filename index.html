@@ -2732,7 +2732,7 @@ body.bb-open #toasts{bottom:auto;top:10px}
               <label class="field auto-fixed-setting">
                 <span class="lbl">Execution mode</span>
                 <select id="botMode">
-                  <option value="continuous" selected>Continuous — trade every tick after entry</option>
+                  <option value="continuous" selected>Continuous — trade on the next available tick after entry</option>
                   <option value="signal">Signal only — wait for each entry point</option>
                 </select>
               </label>
@@ -3339,7 +3339,7 @@ body.bb-open #toasts{bottom:auto;top:10px}
         <div class="hint" style="margin-top:12px">
           First configure a matching Free bot in DBots and select the same market here.
           Pressing <b>Entry now</b> starts the bot and places that signal trade immediately;
-          the bot repeats that signal until stopped or a risk limit is reached, without its own analysis. “Entry now” is <b>not</b> a prediction:
+          the bot repeats that signal on the next available tick until stopped or a risk limit is reached, without its own analysis. The bot keeps only one of its own contracts open at a time, so quote and settlement delays can cause missed ticks. “Entry now” is <b>not</b> a prediction:
           hit rates describe the past window only. The reference percentages assume evenly distributed digits; other markets may behave differently. Available contracts and durations depend on Deriv and your account.
         </div>
       </div>
@@ -4711,6 +4711,42 @@ function apiMessage(err) {
   return err.message || String(err.code || "Request failed.");
 }
 
+// Only proposal rejections are safe to retry. Never retry a submitted buy.
+// Deriv may apply shared budgets across clients, so these delays are adaptive
+// rather than a promise that a local pace can eliminate every rate limit.
+let proposalBackoffUntil = 0, proposalRateStrikes = 0, proposalRateLast = 0;
+function isProposalRateLimit(err) {
+  return !!err && (String(err.code || "").toLowerCase() === "ratelimit" ||
+    String(err.code || "").toLowerCase() === "too_many_requests" ||
+    /rate limit|too many requests/i.test(String(err.message || "")));
+}
+function noteProposalRateLimit() {
+  const now = Date.now();
+  if (now - proposalRateLast > 300000) proposalRateStrikes = 0;
+  proposalRateLast = now;
+  proposalRateStrikes = Math.min(proposalRateStrikes + 1, 4);
+  const delay = Math.min(120000, 15000 * Math.pow(2, proposalRateStrikes - 1));
+  proposalBackoffUntil = Math.max(proposalBackoffUntil, now + delay);
+  return delay;
+}
+function proposalBackoffRemaining() { return Math.max(0, proposalBackoffUntil - Date.now()); }
+async function requestBotProposal(req, label) {
+  try { return await socket.request(req, 20000, label); }
+  catch (err) {
+    if (isProposalRateLimit(err)) {
+      const delay = noteProposalRateLimit();
+      throw { code: "PROPOSAL_RATE_LIMIT", message: "Deriv limited proposals. Pausing new entries for " + Math.ceil(delay / 1000) + " seconds." };
+    }
+    throw err;
+  }
+}
+function isBotProposalBackoff(err) { return !!err && err.code === "PROPOSAL_RATE_LIMIT"; }
+function botProposalWarning(err, logger) {
+  if (!isBotProposalBackoff(err)) return false;
+  logger("warn", apiMessage(err) + " The bot will resume after the pause; no buy was sent.");
+  return true;
+}
+
 /* Generic API error hook: refresh the ticket, explain what happened. */
 socket.on("status", ({ status }) => {
   if (status !== "closed" && status !== "offline" && status !== "connecting" && status !== "reconnecting") return;
@@ -4923,6 +4959,7 @@ socket.on("status", ({ status, detail }) => {
 socket.on("error", e => {
   if (!e || !e.message) return;
   if (e.label === "ping") return;
+  if ((e.label === "bot proposal" || e.label === "dbot proposal" || e.label === "proposal") && isProposalRateLimit(e)) return; // handled by the requesting feature
   // Avoid a toast storm on a dead socket: report once per 12 s.
   const now = Date.now();
   if (now - (socket._lastErrToast || 0) < 12000) return;
@@ -5019,6 +5056,7 @@ function switchTab(name) {
   }
   if (name === "manual") {
     renderTickPanel(state.market);
+    ticketDirty = true; scheduleProposal(true);
     requestAnimationFrame(() => chart.resize());
   }
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -5157,7 +5195,7 @@ async function loadMarketCatalog() {
       : selected.suspended ? "Market suspended by Deriv." : selected.exchangeOpen === false ? "Market closed; quotes may be unavailable."
       : "Markets from Deriv · contract availability varies", false);
     updateBuyState();
-    if (state.bot.running && state.bot.cfg && state.bot.cfg.strategy !== "auto_scan" && !marketIsTradable(state.bot.cfg.market)) stopBot("Market closed or unavailable.");
+    if (state.bot.running && state.bot.cfg && (state.bot.cfg.strategy !== "auto_scan" ? !marketIsTradable(state.bot.cfg.market) : state.bot.autoArmed && !marketIsTradable(state.bot.autoArmed.market))) stopBot("Market closed or unavailable.");
     if (DBots.running && DBots.cfg && !marketIsTradable(DBots.cfg.market)) DBots.stop("Market closed or unavailable.");
     // A saved bot may have been opened before its market metadata arrived.
     if (!DBots.running && !DBots.starting && !DBots.busy && DBots.cfg && !DBots.cfg.market && MARKETS[DBots.cfg.symbol]) {
@@ -5757,42 +5795,44 @@ function ticketRequestFor(contractType) {
   return req;
 }
 
-/* ---------------------------------------------------------------------------
-   QUOTES
-   ---------------------------------------------------------------------------
-   Every contract this terminal offers settles on a tick, so the payout changes
-   once per tick and not on a wall clock. Quotes are therefore refreshed:
-
-     · once for every new tick of the traded market (the normal case),
-     · immediately when an input changes.
-
-   A buy uses a cached quote immediately only when it matches the current
-   account, connection and ticket; otherwise it first requests a fresh quote.
-
-   There is no minimum interval. A slow market simply gets fewer refreshes, and
-   a 1-second market gets one per second — which is what "live" has to mean.
-   --------------------------------------------------------------------------- */
+/* Ticket previews are batched at most once per five seconds on live ticks,
+   and paused while a bot is active. Buys still request a matching quote when
+   needed; previews never reserve or reuse a bot's quote. */
 let ticketDirty = false;
 
 function scheduleProposal(immediate) {
   if (!state.auth) { renderProposal(true); return; }
   clearTimeout(proposalDebounce);
-  proposalDebounce = setTimeout(() => refreshProposal(), immediate ? 0 : 60);
+  proposalDebounce = setTimeout(() => refreshProposal(!!immediate), immediate ? 0 : 60);
 }
 
 /* Coalesce bursts: a tick can arrive while a quote for the previous tick is
    still in flight, so keep one request queued instead of stacking them. */
 let proposalBusy = false;
 let proposalQueued = false;
+let proposalQueuedForce = false;
+let ticketPreviewAt = 0;
+function ticketPreviewPaused() {
+  return state.tab !== "manual" || state.bot.running || state.bot.starting || state.bot.tradeInFlight || state.bot.pendingContract != null ||
+    DBots.running || DBots.starting || DBots.tradeInFlight || DBots.signalTradeInFlight || DBots.pending != null;
+}
 
 async function refreshProposal(force) {
   if (!state.auth || !marketIsTradable(state.market)) { renderProposal(true); return; }
-  if (proposalBusy) { proposalQueued = true; return; }
+  if (ticketPreviewPaused()) { ticketDirty = true; return; }
+  if (proposalBusy) { proposalQueued = true; proposalQueuedForce = proposalQueuedForce || !!force; return; }
+  const wait = proposalBackoffRemaining() || (!force && ticketPreviewAt ? Math.max(0, 5000 - (Date.now() - ticketPreviewAt)) : 0);
+  if (wait) {
+    ticketDirty = true; clearTimeout(proposalDebounce);
+    proposalDebounce = setTimeout(() => refreshProposal(), wait + 10);
+    return;
+  }
   if (!force && !ticketDirty && state.proposalAt) {
     /* nothing changed since the last quote and no tick has landed */
     return;
   }
   ticketDirty = false;
+  ticketPreviewAt = Date.now();
   proposalBusy = true;
   proposalQueued = false;
 
@@ -5812,12 +5852,14 @@ async function refreshProposal(force) {
       socket.request(upRequest, 15000, "proposal"),
       socket.request(downRequest, 15000, "proposal")
     ]);
+    const limited = [upResult, downResult].find(result => result.status === "rejected" && isProposalRateLimit(result.reason));
+    if (limited) throw limited.reason;
     const currentPair = contractPair($id("ct").value);
     if (seq !== state.proposalSeq || !state.auth || state.token !== quoteToken || state.auth.loginid !== quoteAccount ||
         socket.generation !== quoteGeneration || currentPair.up !== pair.up || currentPair.down !== pair.down ||
         JSON.stringify(ticketRequestFor(pair.up)) !== JSON.stringify(upRequest) ||
         JSON.stringify(ticketRequestFor(pair.down)) !== JSON.stringify(downRequest)) {
-      if (state.auth) proposalQueued = true;
+      if (state.auth) { proposalQueued = true; proposalQueuedForce = true; }
       return;
     }
     if (upResult.status === "rejected" && downResult.status === "rejected") throw upResult.reason;
@@ -5828,13 +5870,24 @@ async function refreshProposal(force) {
     state.proposalAt = Date.now();
     if (seq === state.proposalSeq) renderProposal();
   } catch (err) {
+    const limited = isProposalRateLimit(err);
+    const delay = limited ? noteProposalRateLimit() : 0;
     if (seq !== state.proposalSeq) return;
     state.proposal = null;
     state.proposalAlt = null;
-    renderProposal(true, apiMessage(err));
+    if (limited) {
+      ticketDirty = true;
+      renderProposal(true, "Deriv limited proposals. Preview paused for " + Math.ceil(delay / 1000) + " seconds.");
+      clearTimeout(proposalDebounce);
+      proposalDebounce = setTimeout(() => refreshProposal(), delay + 10);
+    } else renderProposal(true, apiMessage(err));
   } finally {
     proposalBusy = false;
-    if (proposalQueued) { proposalQueued = false; setTimeout(() => refreshProposal(true), 40); }
+    if (proposalQueued) {
+      const forceQueued = proposalQueuedForce;
+      proposalQueued = false; proposalQueuedForce = false;
+      setTimeout(() => refreshProposal(forceQueued), 40);
+    }
   }
 }
 
@@ -6393,7 +6446,7 @@ function finishContract(c) {
   });
   if (state.localTrades.length > 60) state.localTrades.pop();
   renderTrades();
-  loadProfitTable();
+  refreshSettlementHistory();
   pushLog(pl >= 0 ? "win" : "loss", "Contract " + c.contract_id + " settled " + (pl >= 0 ? "won " : "lost ") + money(pl) + ".");
   toast(pl >= 0 ? "Contract won" : "Contract lost", (CONTRACT_LABEL[c.contract_type] || c.contract_type) + " · " + (pl >= 0 ? "+" : "") + money(pl), pl >= 0 ? "ok" : "warn");
   flashTradeButton(pl >= 0);
@@ -6460,6 +6513,16 @@ function renderOpenContract() {
    15. TAB 1 — RECENT TRADES (profit_table + this session's live results)
    --------------------------------------------------------------------------- */
 let tradesLoading = false;
+let settlementHistoryTimer = null;
+function refreshSettlementHistory() {
+  // Session results are already rendered locally. Batch history requests during
+  // automation so they do not compete with every quote and buy on the socket.
+  if (state.bot.running || DBots.running) {
+    if (!settlementHistoryTimer) settlementHistoryTimer = setTimeout(() => {
+      settlementHistoryTimer = null; loadProfitTable();
+    }, 5000);
+  } else loadProfitTable();
+}
 
 async function loadProfitTable() {
   if (!state.auth || !state.token) { renderTrades(); return; }
@@ -7212,9 +7275,14 @@ async function runSignalBot(s, btn) {
    parameters avoid mutating the configured bot while an order is in flight. */
 async function executeSignalTrade(signal, runId) {
   try {
+    if (proposalBackoffRemaining()) {
+      DBots.log("warn", "Deriv proposal backoff is active. Waiting for an available tick; no buy was sent.");
+      return;
+    }
     await DBots.placeTrade(DBots.stakeValue(), "signal entry · " + signal.def.label + " · " + MARKETS[signal.market].name,
       { contract: signal.def.type, barrier: signal.def.barrier, market: signal.market, runId: runId });
   } catch (err) {
+    if (botProposalWarning(err, (kind, msg) => DBots.log(kind, msg))) return;
     DBots.log("err", "Signal trade failed: " + apiMessage(err));
     if (DBots.runId === runId && DBots.running) DBots.stop("Signal trade failed.");
     toast("Signal trade failed", apiMessage(err) + " Check your Deriv positions before retrying.", "err");
@@ -7422,7 +7490,7 @@ function renderStrategyParams() {
       '<div class="grid g-2" style="margin-top:10px">' +
       '<label class="field"><span class="lbl">Martingale multiplier</span><input type="number" id="spMult" value="2" min="1.05" max="5" step="0.05" /></label>' +
       '<label class="field"><span class="lbl">Maximum martingale steps</span><input type="number" id="spMaxSteps" value="3" min="1" max="8" step="1" /></label></div>';
-    $("#stratNote").innerHTML = "Scans a random sample of up to five open markets at a time, across the terminal’s digit contracts and Rise/Fall. Rise/Fall uses a simple momentum rule: at least 7 of the last 10 price changes in the same direction, with net movement in that direction. It is unvalidated and does not reliably predict the next tick. Uses 1-tick contracts and rechecks the entry before buying. Unsupported markets or contracts are skipped. Scores compare past digit rates with a uniform-digit reference or recent directional moves with 50%; neither is a forecast or guaranteed edge. Martingale can rapidly increase losses; stop loss and take profit are checked after settlement and can be exceeded.";
+    $("#stratNote").innerHTML = "Scans a random sample of up to five open markets at a time, across the terminal’s digit contracts and Rise/Fall. Rise/Fall uses a simple momentum rule: at least 7 of the last 10 price changes in the same direction, with net movement in that direction. It is unvalidated and does not reliably predict the next tick. Rechecks the first entry before buying, then repeats that same 1-tick contract on the next available ticks without rescanning. Only one Auto Scan trade can be open: network and settlement delays may cause ticks to be missed. Unsupported markets or contracts are skipped. Scores compare past digit rates with a uniform-digit reference or recent directional moves with 50%; neither is a forecast or guaranteed edge. Martingale can rapidly increase losses; stop loss and take profit are checked after settlement and can be exceeded.";
   } else if (strategy === "streak") {
     host.innerHTML =
       '<div class="grid g-2">' +
@@ -7518,8 +7586,8 @@ function botConfig() {
     sl: num($("#botSL").value, 0),
     maxLoss: clamp(Math.round(num($("#botMaxLoss").value, 3)), 1, 99),
     cooldown: Math.max(0, num($("#botCooldown").value, 0)),
-    /* Continuous: once an entry point is found the bot keeps trading on every
-       tick interval (back and forth) with no cooldown, until TP/SL/max-loss
+    /* Continuous: once an entry point is found the bot trades on available
+       ticks with no cooldown or overlapping orders, until TP/SL/max-loss
        stops it. Signal: the old behaviour — re-arm and wait for the next
        entry point after every trade. */
     continuous: ($("#botMode") ? $("#botMode").value : "continuous") === "continuous",
@@ -7528,7 +7596,7 @@ function botConfig() {
   };
   const val = id => { const el = $id(id); return el ? el.value : ""; };
   if (cfg.strategy === "auto_scan") {
-    cfg.market = null; cfg.contract = null; cfg.ticks = 1; cfg.continuous = false; cfg.cooldown = 5;
+    cfg.market = null; cfg.contract = null; cfg.ticks = 1; cfg.continuous = true; cfg.cooldown = 0;
     cfg.martingale = !!$id("autoMartingale").checked;
     cfg.multiplier = cfg.martingale ? clamp(num(val("spMult"), 2), 1.05, 5) : 1;
     cfg.maxSteps = cfg.martingale ? clamp(Math.round(num(val("spMaxSteps"), 3)), 1, 8) : 0;
@@ -7592,7 +7660,7 @@ $("#btnBotStart").addEventListener("click", async () => {
       "Stake: <b>" + esc(money(cfg.stake)) + "</b> → after losses up to <b>" +
       esc(money(cfg.stake * Math.pow(cfg.multiplier || 1, cfg.maxSteps || 0))) + "</b><br>" +
       "Stop loss: <b>" + esc(cfg.sl ? money(cfg.sl) : "none") + "</b> · Take profit: <b>" + esc(cfg.tp ? money(cfg.tp) : "none") + "</b><br>" +
-      (cfg.strategy === "auto_scan" ? "Automatically selects markets and contracts including Rise/Fall; every trade is 1 tick. Momentum is unvalidated and cannot reliably predict the next tick. Limits are checked after settlement and may be exceeded.<br>" : "") + "<br>" +
+      (cfg.strategy === "auto_scan" ? "Automatically selects a market and contract including Rise/Fall, then repeats the same 1-tick contract on subsequent available ticks without rechecking the signal. Only one Auto Scan trade can be open; delays may cause ticks to be missed. Momentum is unvalidated and cannot reliably predict the next tick. Limits are checked after settlement and may be exceeded.<br>" : "") + "<br>" +
       "Signals and bots do not guarantee profit. Martingale can rapidly increase losses. Only run this with money you can afford to lose.",
       "I understand — start on REAL",
       true
@@ -7631,7 +7699,7 @@ $("#btnBotStart").addEventListener("click", async () => {
   renderBotStatus();
 
   if (cfg.strategy === "auto_scan") {
-    b.autoAccount = startAccount; b.autoToken = startToken; b.autoGeneration = startGeneration; b.autoSkipped = new Map();
+    b.autoAccount = startAccount; b.autoToken = startToken; b.autoGeneration = startGeneration; b.autoSkipped = new Map(); b.autoArmed = null; b.autoOwned = null;
     pushLog("sys", "Auto scan started · random market samples · 1-tick digit and Rise/Fall contracts · stake " + money(cfg.stake) + (cfg.martingale ? " · martingale enabled" : " · flat stake"));
     scheduleAutoScan(0);
     return;
@@ -7639,7 +7707,7 @@ $("#btnBotStart").addEventListener("click", async () => {
 
   pushLog("sys", "Bot started · " + cfg.strategy + " · " + MARKETS[cfg.market].name + " · " + CONTRACT_LABEL[cfg.contract] +
     (DIGIT_CONTRACTS.indexOf(cfg.contract) >= 0 ? " barrier " + cfg.barrier : "") + " · stake " + money(cfg.stake) +
-    (cfg.continuous ? " · CONTINUOUS — trades every tick after the first entry" : " · signal mode"));
+    (cfg.continuous ? " · CONTINUOUS — repeats on the next available tick after the first entry" : " · signal mode"));
 
   try {
     await Markets.ensure(cfg.market);
@@ -7668,6 +7736,7 @@ function stopBot(reason) {
   }
   b.running = false;
   clearTimeout(b.autoTimer); b.autoTimer = null;
+  if (!b.tradeInFlight) releaseAutoStream(b.autoOwned);
   // An order already sent cannot be cancelled. Keep it watched and locked.
   if (!b.tradeInFlight && b.pendingContract == null) {
     b.busy = false;
@@ -7835,24 +7904,40 @@ function autoRunInvalid(runId) {
   if (state.bot.running && state.bot.runId === runId) stopBot("Account, connection, or another bot changed during auto scan.");
   return true;
 }
-function autoCandidateValid(sym, def, signalCfg, runId) {
-  if (!autoRunValid(runId) || !marketIsTradable(sym) || !def) return false;
+function autoFeedValid(sym, runId) {
+  if (!autoRunValid(runId) || !marketIsTradable(sym)) return false;
   const b = Markets.buf(sym), last = b.ticks[b.ticks.length - 1];
-  if (!b.live || !b.primed || !last || !b.lastLiveAt || Date.now() - b.lastLiveAt > 20000 || !last.epoch || Date.now() - last.epoch * 1000 > 20000 || last.epoch * 1000 > Date.now() + 10000) return false;
+  return !!(b.live && b.primed && last && b.lastLiveAt && Date.now() - b.lastLiveAt <= 20000 &&
+    last.epoch && Date.now() - last.epoch * 1000 <= 20000 && last.epoch * 1000 <= Date.now() + 10000);
+}
+function autoCandidateValid(sym, def, signalCfg, runId) {
+  if (!def || !autoFeedValid(sym, runId)) return false;
+  const b = Markets.buf(sym);
   const digits = Markets.digits(sym, signalCfg.window);
   const prices = b.ticks.slice(-signalCfg.window).reverse().map(t => autoPrice(t.quote));
   return autoSignal(def, digits, prices, signalCfg).entry;
 }
+function releaseAutoStream(sym) {
+  if (!sym) return;
+  const b = state.bot;
+  if (b.autoOwned === sym) b.autoOwned = null;
+  // Do not interrupt a chart or DBot that adopted the same feed.
+  if (sym === state.market || (DBots.running && DBots.cfg && DBots.cfg.market === sym)) return;
+  socket.forget("ticks:" + sym);
+  const buf = Markets.buf(sym);
+  buf.live = false; buf.primed = false; buf.ticks = []; buf.primedAt = 0; buf.lastLiveAt = 0;
+}
 function scheduleAutoScan(delay) {
   const b = state.bot;
-  if (!b.running || !b.cfg || b.cfg.strategy !== "auto_scan") return;
+  if (!b.running || !b.cfg || b.cfg.strategy !== "auto_scan" || b.autoArmed) return;
   clearTimeout(b.autoTimer);
   const runId = b.runId;
   b.autoTimer = setTimeout(() => { b.autoTimer = null; autoScanCycle(runId); }, delay);
 }
 async function autoScanCycle(runId) {
   const b = state.bot;
-  if (autoRunInvalid(runId) || b.busy || b.tradeInFlight || b.pendingContract != null) return;
+  if (autoRunInvalid(runId) || b.autoArmed || b.busy || b.tradeInFlight || b.pendingContract != null) return;
+  if (proposalBackoffRemaining()) { scheduleAutoScan(proposalBackoffRemaining() + 10); return; }
   const cfg = b.cfg;
   if (state.balance != null && b.nextStake > num(state.balance)) { stopBot("next stake exceeds the balance."); return; }
   b.busy = true; b.tradeInFlight = true;
@@ -7896,38 +7981,71 @@ async function autoScanCycle(runId) {
       reason: MARKETS[pick.sym].name + " · " + pick.def.label });
   } catch (err) {
     if (autoRunInvalid(runId)) return;
+    if (botProposalWarning(err, pushLog)) return;
     if (err && err.code === "LOW_BALANCE") { stopBot("Next stake exceeds the balance."); return; }
     if (err && err.code === "AUTO_BUY_REJECTED") { stopBot("Buy rejected: " + apiMessage(err)); return; }
     if (err && ["TIMEOUT", "CLOSED", "SOCKET", "SEND"].includes(err.code)) { stopBot("Connection or request failed; check positions before restarting."); return; }
     if (pick && (!err || err.code !== "STALE_SIGNAL")) b.autoSkipped.set(pick.key, Date.now() + 60000);
     pushLog("warn", "Entry skipped: " + apiMessage(err) + " · scanning again.");
   } finally {
-    // Only remove a temporary stream when no other visible or running feature
-    // has adopted it. Existing chart/bot subscriptions are never disturbed.
-    if (owned && owned !== state.market && !(DBots.running && DBots.cfg && DBots.cfg.market === owned)) {
-      socket.forget("ticks:" + owned);
-      const buf = Markets.buf(owned); buf.live = false; buf.primed = false; buf.ticks = []; buf.primedAt = 0; buf.lastLiveAt = 0;
+    // Retain our selected stream while armed, otherwise release it. A stop
+    // during an in-flight scan defers cleanup until this finally block.
+    if (owned) {
+      if (b.runId === runId && b.running && b.autoArmed && b.autoArmed.market === owned) b.autoOwned = owned;
+      else releaseAutoStream(owned);
     }
     if (b.runId === runId) {
       b.tradeInFlight = false;
       if (b.pendingContract == null) b.busy = false;
-      if (b.running && b.pendingContract == null) scheduleAutoScan(5000);
+      if (b.running && !b.autoArmed && b.pendingContract == null) scheduleAutoScan(Math.max(2000, proposalBackoffRemaining() + 10));
     }
   }
+}
+
+/* Once the first Auto Scan buy succeeds, repeat that same contract on the
+   next available live tick. Never overlap a quote, buy, or open contract. */
+function autoRepeatOnTick(sym) {
+  const b = state.bot, armed = b.autoArmed;
+  if (!armed || sym !== armed.market || b.busy || b.tradeInFlight || b.pendingContract != null || proposalBackoffRemaining()) return;
+  const runId = b.runId;
+  if (autoRunInvalid(runId)) return;
+  if (!marketIsTradable(sym)) { stopBot("Market closed or unavailable."); return; }
+  if (!autoFeedValid(sym, runId)) return;
+  const cfg = b.cfg;
+  if (cfg.tp > 0 && b.pl >= cfg.tp) { stopBot("take profit reached (" + money(b.pl) + ")."); return; }
+  if (cfg.sl > 0 && b.pl <= -Math.abs(cfg.sl)) { stopBot("stop loss reached (" + money(b.pl) + ")."); return; }
+  if (b.lossStreak >= cfg.maxLoss) { stopBot(cfg.maxLoss + " consecutive losses."); return; }
+  if (state.balance != null && b.nextStake > num(state.balance)) { stopBot("next stake exceeds the balance."); return; }
+  b.busy = true; b.tradeInFlight = true;
+  const tradeCfg = Object.assign({}, cfg, { market: sym, contract: armed.def.type });
+  placeBotTrade(tradeCfg, { contract: armed.def.type, barrier: armed.def.barrier, def: armed.def,
+    repeat: true, reason: "continuous tick · " + MARKETS[sym].name + " · " + armed.def.label })
+    .catch(err => {
+      if (botProposalWarning(err, pushLog)) return;
+      pushLog("err", "Continuous trade failed: " + apiMessage(err));
+      if (b.runId === runId && b.running) stopBot("Trade failed; review the error before restarting.");
+    }).finally(() => {
+      if (b.runId !== runId) return;
+      b.tradeInFlight = false;
+      if (b.pendingContract == null) b.busy = false;
+      if (!b.running) releaseAutoStream(b.autoOwned);
+    });
 }
 
 /* ---- tick driver ---- */
 let botEvalThrottle = 0;
 function botOnTick(sym) {
   const b = state.bot;
-  if (!b.running || b.busy || b.tradeInFlight || b.pendingContract != null) return;
+  if (!b.running || b.busy || b.tradeInFlight || b.pendingContract != null || proposalBackoffRemaining()) return;
   const cfg = b.cfg;
-  if (!cfg || cfg.strategy === "auto_scan" || sym !== cfg.market) return;
+  if (!cfg) return;
+  if (cfg.strategy === "auto_scan") { autoRepeatOnTick(sym); return; }
+  if (sym !== cfg.market) return;
   if (!marketIsTradable(sym)) { stopBot("Market closed or unavailable."); return; }
   // A strategy must not evaluate an incomplete post-connect history.
   if (!Markets.buf(sym).primed && !(cfg.continuous && b.armed)) return;
-  /* Continuous mode has no cooldown and no throttle: every tick interval is
-     an entry. Signal mode keeps the old cooldown + 250 ms evaluation gate. */
+  /* Continuous mode has no cooldown or evaluation throttle; an in-flight
+     order still blocks the next entry. Signal mode retains its evaluation gate. */
   if (!cfg.continuous) {
     if (Date.now() < b.cooldownUntil) return;
     const now = Date.now();
@@ -7942,14 +8060,15 @@ function botOnTick(sym) {
   if (state.balance != null && b.nextStake > num(state.balance)) { stopBot("next stake exceeds the balance."); return; }
 
   /* Continuous: once the strategy fires, the bot stays armed and trades the
-     same contract back and forth on every tick — the entry point is found
+     same contract on available ticks — the entry point is found
      once, then execution never waits for it again. */
   if (cfg.continuous && b.armed) {
     b.busy = true;
     b.tradeInFlight = true;
     const tradeRunId = b.runId;
     placeBotTrade(cfg, { contract: b.armedContract, barrier: b.armedBarrier,
-      reason: "continuous — every tick" }).catch(err => {
+      reason: "continuous — next available tick" }).catch(err => {
+      if (botProposalWarning(err, pushLog)) return;
       pushLog("err", "Trade failed: " + apiMessage(err));
       if (b.runId === tradeRunId && b.running) stopBot("Trade failed; review the error before restarting.");
     });
@@ -7964,7 +8083,7 @@ function botOnTick(sym) {
     b.armed = true;
     b.armedContract = decision.contract || cfg.contract;
     b.armedBarrier = decision.barrier != null ? decision.barrier : cfg.barrier;
-    pushLog("sys", "Entry point found — continuous execution armed. Trading every tick from here.");
+    pushLog("sys", "Entry point found — continuous execution armed. Trading on the next available ticks from here.");
   }
 
   b.busy = true;
@@ -7972,6 +8091,7 @@ function botOnTick(sym) {
   if (!cfg.continuous) b.cooldownUntil = Date.now() + cfg.cooldown * 1000;
   const tradeRunId = b.runId;
   placeBotTrade(cfg, decision).catch(err => {
+    if (botProposalWarning(err, pushLog)) return;
     pushLog("err", "Trade failed: " + apiMessage(err));
     if (b.runId === tradeRunId && b.running) stopBot("Trade failed; review the error before restarting.");
   });
@@ -7995,7 +8115,7 @@ async function placeBotTrade(cfg, decision) {
   if (BARRIER_CONTRACTS.includes(contract)) propReq.barrier = String(barrier);
 
   pushLog("buy", "Entry · " + decision.reason);
-  const presp = await socket.request(propReq, 20000, "bot proposal");
+  const presp = await requestBotProposal(propReq, "bot proposal");
   const p = presp.proposal;
   if (!isUsableProposal(p)) throw { code: "NO_PROPOSAL", message: "No usable proposal returned." };
 
@@ -8005,7 +8125,9 @@ async function placeBotTrade(cfg, decision) {
   }
 
   if (!b.running || b.runId !== runId || !marketIsTradable(cfg.market)) throw { message: "Bot stopped or market unavailable before purchase." };
-  if (cfg.strategy === "auto_scan" && !autoCandidateValid(cfg.market, decision.def, cfg.signal, runId)) throw { code: "STALE_SIGNAL", message: "Entry changed while quoting." };
+  if (cfg.strategy === "auto_scan" && (decision.repeat
+      ? !(b.autoArmed && b.autoArmed.market === cfg.market && b.autoArmed.def === decision.def && autoFeedValid(cfg.market, runId))
+      : !autoCandidateValid(cfg.market, decision.def, cfg.signal, runId))) throw { code: "STALE_SIGNAL", message: decision.repeat ? "Live feed changed while quoting." : "Entry changed while quoting." };
   let bresp;
   try {
     bresp = await socket.request({ buy: p.id, price: Number(p.ask_price) }, 25000, "bot buy");
@@ -8029,6 +8151,10 @@ async function placeBotTrade(cfg, decision) {
     throw { message: "Order status unknown. Check Deriv positions before restarting." };
   }
   b.pendingContract = c.contract_id;
+  if (cfg.strategy === "auto_scan" && !decision.repeat && b.running && b.runId === runId) {
+    b.autoArmed = { market: cfg.market, def: decision.def };
+    pushLog("sys", "Continuous mode armed · repeating " + MARKETS[cfg.market].name + " · " + decision.def.label + " on the next available ticks without rescanning.");
+  }
   b.lastStake = num(c.buy_price);
   pushLog("buy", "Bought " + c.contract_id + " · " + money(c.buy_price) + " → payout " + money(c.payout) +
     " · " + cfg.ticks + " ticks · barrier " + (BARRIER_CONTRACTS.includes(contract) ? barrier : "n/a"));
@@ -8104,8 +8230,8 @@ function botOnContractClosed(c) {
     b.nextStake = b.baseStake;
   }
   b.nextStake = Math.min(b.nextStake, 1e6);
-  /* Continuous mode trades again on the very next tick — no cooldown gap. */
-  b.cooldownUntil = cfg && cfg.continuous ? 0 : Date.now() + ((cfg ? cfg.cooldown : 0) * 1000);
+  /* Continuous mode checks the next available tick — no cooldown gap. */
+  b.cooldownUntil = cfg && (cfg.continuous || (cfg.strategy === "auto_scan" && b.autoArmed)) ? 0 : Date.now() + ((cfg ? cfg.cooldown : 0) * 1000);
   renderBotStats();
   renderBalance();
 
@@ -8117,7 +8243,7 @@ function botOnContractClosed(c) {
   if (!won && b.nextStake > 0 && state.balance != null && b.nextStake > num(state.balance)) {
     stopBot("next stake exceeds the balance."); return;
   }
-  if (b.running && cfg && cfg.strategy === "auto_scan") scheduleAutoScan(5000);
+  if (b.running && cfg && cfg.strategy === "auto_scan" && !b.autoArmed) scheduleAutoScan(2000);
 }
 
 /* ---------------------------------------------------------------------------
@@ -9031,7 +9157,7 @@ const DBots = {
       matches:   ["R_100",   "DIGITDIFF",  "matchesdiffers", 7, 1],
       matchbot:  ["R_100",   "DIGITMATCH", "matchesdiffers", 5, 1],
       risefall:  ["1HZ100V", "CALL",       "callput",     null, 5],
-      /* No analysis: trades on every tick. Execution parameters live in the
+      /* No analysis: trades on available ticks. Execution parameters live in the
          variables below so the canvas can edit them. */
       direct:    ["1HZ100V", "DIGITOVER",  "overunder",     5, 1],
       blank:     ["R_50",    "DIGITOVER",  "overunder",     3, 1]
@@ -9077,7 +9203,7 @@ const DBots = {
   templateLifecycle(kind) {
     if (kind === "blank") return "";
     /* Zero-analysis bot: before_purchase contains one purchase block and
-       nothing else, so every tick is an entry. No conditions, no indicators,
+       nothing else, so every eligible tick is an entry. No conditions, no indicators,
        no streak counting — the only controls are execution parameters. */
     if (kind === "direct" || Object.hasOwn(SIGNAL_BOT_NAMES, kind)) {
       /* No analysis anywhere: before_purchase is a single purchase, and
@@ -10201,7 +10327,7 @@ const DBots = {
   },
 
   onTick(sym) {
-    if (!this.running || this.busy || this.pending) return;
+    if (!this.running || this.busy || this.signalTradeInFlight || this.tradeInFlight || this.pending != null || proposalBackoffRemaining()) return;
     const cfg = this.cfg;
     if (!cfg || sym !== cfg.market) return;
     if (!marketIsTradable(sym)) { this.stop("Market closed or unavailable."); return; }
@@ -10214,8 +10340,8 @@ const DBots = {
     this.lastProcessedTick = last;
     this.lastEpoch = last.epoch;
     this.lastSeenTick = last;
-    /* FAST execution is continuous: every tick interval is an entry, with no
-       cooldown gap between trades. NORMAL keeps the configured cooldown. */
+    /* FAST evaluates available ticks without a cooldown gap. Pending orders
+       still block execution. NORMAL keeps the configured cooldown. */
     if (!this.signalMode && !this.fast && Date.now() < this.cooldownUntil) return;
     if (this.tp > 0 && this.pl >= this.tp) { this.stop("take profit reached (" + money(this.pl) + ")."); return; }
     if (this.sl > 0 && this.pl <= -Math.abs(this.sl)) { this.stop("stop loss reached (" + money(this.pl) + ")."); return; }
@@ -10243,6 +10369,7 @@ const DBots = {
       const tradeRunId = this.runId;
       this.placeTrade(this.stakeValue(), "entry at digit " + rt.lastDigit + ", streak " + this.streakText())
         .catch(err => {
+          if (botProposalWarning(err, (kind, msg) => this.log(kind, msg))) return;
           this.log("err", "Trade failed: " + apiMessage(err));
           if (this.runId === tradeRunId && this.running) this.stop("Trade failed; review the error before restarting.");
         }).finally(() => {
@@ -10274,7 +10401,7 @@ const DBots = {
     if (BARRIER_CONTRACTS.includes(contract)) propReq.barrier = String(barrier);
 
     this.log("buy", "Entry · " + why);
-    const presp = await socket.request(propReq, 20000, "dbot proposal");
+    const presp = await requestBotProposal(propReq, "dbot proposal");
     const p = presp.proposal;
     if (!isUsableProposal(p)) throw { code: "NO_PROPOSAL", message: "No usable proposal returned." };
     if (Number(p.ask_price) > Number(propReq.amount)) throw { message: "The quote exceeds the configured stake." };
@@ -11154,7 +11281,7 @@ const DBots = {
       const lbl = $id("dbotsSpeed");
       if (lbl) lbl.textContent = this.fast ? "FAST" : "NORMAL";
       this.log("sys", this.fast
-        ? "Execution speed FAST — continuous: every tick interval is an entry, no cooldown."
+        ? "Execution speed FAST — next available ticks, no cooldown; only one open contract at a time."
         : "Execution speed NORMAL — the configured cooldown applies between trades.");
     });
 
@@ -11233,7 +11360,7 @@ const FREE_BOTS = [
   { kind: "risefall",  glyph: "↗", name: "Icarus",     epithet: "The Ascent",
     desc: "Rise on Volatility 100 (1s), 5 ticks. Pure ascent — the bot that always climbs toward the next tick." },
   { kind: "direct",    glyph: "▶", name: "Chronos",    epithet: "The Devourer of Ticks",
-    desc: "No analysis at all: buys Digit Over 5 every tick, forever. Every execution parameter is an editable variable." },
+    desc: "No analysis at all: buys Digit Over 5 on the next available ticks until stopped. Every execution parameter is an editable variable." },
   { kind: "blank",     glyph: "＋", name: "Tabula Rasa", epithet: "The Empty Tablet",
     desc: "Trade parameters only, no purchase logic. A blank bot to shape into whatever you want." }
 ];

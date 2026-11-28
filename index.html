@@ -3271,6 +3271,17 @@ body.bb-open #toasts{bottom:auto;top:10px}
         <label class="chk"><input type="checkbox" id="sigSound" /> Sound alert</label>
       </div>
       <div class="panel-body">
+        <label class="field" style="max-width:420px;margin-bottom:14px">
+          <span class="lbl">Market to scan</span>
+          <select id="signalMarket" aria-describedby="signalMarketHelp">
+            <option value="R_10">Volatility 10 Index</option><option value="R_25">Volatility 25 Index</option>
+            <option value="R_50" selected>Volatility 50 Index</option><option value="R_75">Volatility 75 Index</option>
+            <option value="R_100">Volatility 100 Index</option><option value="1HZ10V">Volatility 10 (1s) Index</option>
+            <option value="1HZ25V">Volatility 25 (1s) Index</option><option value="1HZ50V">Volatility 50 (1s) Index</option>
+            <option value="1HZ75V">Volatility 75 (1s) Index</option><option value="1HZ100V">Volatility 100 (1s) Index</option>
+          </select>
+          <div class="hint" id="signalMarketHelp">Changes the chart and manual trade market too. Bot markets are configured separately. Contract availability varies by market.</div>
+        </label>
         <div class="grid g-4">
           <label class="field">
             <span class="lbl">Streak rule length</span>
@@ -5084,6 +5095,7 @@ function populateMarketSelect(el, chosen) {
 function refreshMarketControls() {
   populateMarketSelect($id("headerMarket"), state.market);
   populateMarketSelect($id("market"), state.market);
+  populateMarketSelect($id("signalMarket"), state.market);
   const bot = $id("botMarket");
   populateMarketSelect(bot, bot && bot.value || state.market);
   const builder = $id("bbMarket");
@@ -5159,9 +5171,9 @@ async function loadMarketCatalog() {
     if (generation !== socket.generation && socket.status === "open") setTimeout(loadMarketCatalog, 0);
   }
 }
-["headerMarket", "market", "botMarket", "bbMarket"].forEach(id => {
+["headerMarket", "market", "signalMarket", "botMarket", "bbMarket"].forEach(id => {
   const el = $id(id);
-  if (el) el.addEventListener("blur", () => { if (el.dataset.pendingRefresh) populateMarketSelect(el, el.value); });
+  if (el) el.addEventListener("blur", () => { if (el.dataset.pendingRefresh) populateMarketSelect(el, ["headerMarket", "market", "signalMarket"].includes(id) ? state.market : el.value); });
 });
 $id("marketCatalogRetry").addEventListener("click", () => { marketCatalogueStatus("Loading additional markets…", false); loadMarketCatalog(); });
 socket.on("status", ({ status, detail }) => { if (status === "open" && detail !== "ping") loadMarketCatalog(); });
@@ -5173,7 +5185,7 @@ function setMarket(sym, opts) {
   const changed = sym !== state.market;
   if (changed) ++marketAvailabilityRevision;
   state.market = sym;
-  ["#market", "#headerMarket"].forEach(sel => {
+  ["#market", "#headerMarket", "#signalMarket"].forEach(sel => {
     const el = $(sel);
     if (el && el.value !== sym) el.value = sym;
   });
@@ -5200,6 +5212,7 @@ function setMarket(sym, opts) {
   renderTickPanel(sym);
   renderProposal(true);
   if (changed) {
+    state.lastSignalEntry = {};
     if (state.tab === "analysis") renderAnalysis();
     if (state.tab === "signals") renderSignals();
   }
@@ -5213,8 +5226,8 @@ function setMarket(sym, opts) {
   if (state.auth) scheduleProposal(true);
   if (!opts.silent) pushLog("sys", "Market → " + MARKETS[sym].name);
 }
-/* The chart selector and hidden ticket field drive the same market state. */
-["#market", "#headerMarket"].forEach(sel => {
+/* The chart, ticket and entry selector drive the same market state. */
+["#market", "#headerMarket", "#signalMarket"].forEach(sel => {
   const el = $(sel);
   if (el) el.addEventListener("change", e => setMarket(e.target.value));
 });
@@ -6958,6 +6971,7 @@ function renderSignals() {
   const digits = Markets.digits(state.market, 1000);
   if (!digits.length) {
     state.signals = [];
+    $("#sigUpdated").textContent = "—";
     $("#signalCards").innerHTML = '<div class="empty">Waiting for live ticks from ' + esc(MARKETS[state.market].name) + "…</div>";
     return;
   }
@@ -7248,10 +7262,12 @@ function checkSignalAlerts() {
 
 /* Manual rescan / full market scan */
 $("#btnScanSignals").addEventListener("click", () => {
-  Markets.ensure(state.market).then(() => {
-    computeSignals();
-    toast("Rescanned", MARKETS[state.market].name + " — rules re-evaluated on live ticks.", "info");
-  }).catch(err => toast("Scan failed", apiMessage(err), "err"));
+  const sym = state.market;
+  Markets.ensure(sym).then(() => {
+    if (state.market !== sym) return;
+    renderSignals();
+    toast("Rescanned", MARKETS[sym].name + " — rules re-evaluated on available ticks.", "info");
+  }).catch(err => { if (state.market === sym) toast("Scan failed", apiMessage(err), "err"); });
 });
 
 let scanToken = 0;

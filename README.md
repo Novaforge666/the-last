@@ -7,7 +7,7 @@ bundler, no mock data. The only server-side code is two small Vercel Functions:
 backend to do) and `api/deriv-rest.js` (a narrow same-origin relay used only
 when the browser cannot read Deriv's REST responses because of CORS).
 
-The chart's top-left market selector loads the current `active_symbols` list from Deriv, grouped by market. The ten original volatility indices remain available as a fallback if discovery fails. Closed and suspended markets are labelled and trading is blocked until refreshed as open. Contract types, durations and symbols vary by account and market; Deriv's proposal remains the authority. The existing all-market signal scan still covers the original ten volatility indices.
+The chart's top-left market selector and the Entry Points **Market to scan** selector share the selected chart, manual-trade and signal market. Bot markets are configured separately. The selectors load the current `active_symbols` list from Deriv, grouped by market. The ten original volatility indices remain available as a fallback if discovery fails. Closed and suspended markets are labelled and trading is blocked until refreshed as open. Contract types, durations and symbols vary by account and market; Deriv's proposal remains the authority. The existing all-market signal scan still covers the original ten volatility indices.
 
 Market data, quotes, proposals, balances and trades come from Deriv's official
 Options API:

@@ -126,12 +126,14 @@ function seedDigits(sym, digits) {
   ev('delayed.resolve({proposal:{id:"q1",ask_price:2.5}})');
   await waitFor(() => ev('DBots.pending === 123'));
   check('one buy after quote', ev('requests.filter(x=>x.buy).length === 1 && DBots.pending === 123'));
+  check('DBot shows confirmed purchase before its first status frame', ev(`state.openContract.contract_id===123 && state.openContract.awaitingStatus && document.getElementById('openHint').textContent==='Awaiting live status' && DBots.txs[0].id===123 && DBots.txs[0].profit===null`));
   ev('DBots.stop("test")');
   check('stop retains signal contract tracking', ev('!DBots.running && DBots.pending === 123 && DBots.pendingSignal'));
   ev('DBots.start()');
   check('cannot restart with open signal contract', ev('!DBots.running && DBots.pending === 123'));
   ev(`watchHandler({proposal_open_contract:{contract_id:123,is_sold:1,profit:1.5,status:'won',buy_price:2.5,payout:4}})`);
   check('settlement unlocks stopped bot', ev('!DBots.running && DBots.pending == null && !DBots.pendingSignal'));
+  check('DBot settlement renders its result and clears the open position immediately', ev(`!state.openContract && document.getElementById('openHint').textContent==='No open position' && DBots.txs[0].profit===1.5 && Array.from(document.querySelectorAll('#toasts .toast')).some(x=>x.textContent.includes('Contract won'))`));
   ev('window.requests=[]');
 
   ev(`state.market='R_50'; runSignalBot(signal,null)`);
@@ -292,6 +294,10 @@ function seedDigits(sym, digits) {
   check('lost buy response stops bot and marks order uncertain', ev('DBots.uncertainOrder && state.orderUncertain && !DBots.running'));
   ev('runSignalBot(stopSig,null); DBots.start()');
   check('uncertain order blocks any restart', ev('!DBots.running && requests.filter(r=>r.buy).length===1'));
+  ev(`DBots.running=true;DBots.pending=2002;DBots.busy=true;window.beforeIncomplete=state.localTrades.length;DBots.watch(2002);watchHandler({proposal_open_contract:{contract_id:2002,is_sold:1,profit:null,buy_price:1,payout:0}})`);
+  check('incomplete DBot settlement remains locked and does not invent a result',ev(`!DBots.running && DBots.pending===2002 && state.openContract && document.getElementById('openHint').textContent==='Settlement pending' && state.localTrades.length===beforeIncomplete`));
+  ev(`watchHandler({proposal_open_contract:{contract_id:2002,is_sold:1,profit:-1,buy_price:1,payout:0}})`);
+  check('later confirmed DBot settlement releases the lock and records the result',ev(`DBots.pending===null && !state.openContract && state.localTrades.length===beforeIncomplete+1 && state.localTrades[0].profit===-1`));
   const errors=jsdomErrors.filter(m=>!/getContext|canvas|scrollTo/i.test(m));
   if(errors.length) console.log('jsdom errors:', errors.slice(0,5));
   console.log(`\n${passed} passed, ${failed} failed`); window.close(); process.exit(failed?1:0);

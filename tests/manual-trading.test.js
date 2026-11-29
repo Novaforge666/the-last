@@ -185,6 +185,23 @@ async function waitFor(fn, timeoutMs) {
   check('open contract uses purchased request type when Deriv omits it', ev(`state.openContract.contract_type==='DIGITDIFF' && document.getElementById('openContract').textContent.includes('Differs')`));
   ev(`window.prevTrades=state.localTrades.length; manualWatch({proposal_open_contract:{contract_id:778,is_sold:1,profit:null,buy_price:1,payout:2}})`);
   check('incomplete manual settlement does not fabricate a zero-profit win', ev(`state.localTrades.length===prevTrades && state.openContract && document.getElementById('openContract').textContent.includes('—')`));
+  check('incomplete settlement is identified as pending', ev(`document.getElementById('openHint').textContent==='Settlement pending'`));
+  ev(`manualWatch({proposal_open_contract:{contract_id:778,is_sold:1,profit:1,buy_price:1,payout:2}})`);
+  check('manual settlement immediately clears the position and live badge', ev(`!state.openContract && document.getElementById('openHint').textContent==='No open position' && document.getElementById('mtDrawerCount').classList.contains('hidden') && state.localTrades.length===prevTrades+1`));
+  ev(`realSubscribeOpenContract(779,'CALL'); manualWatch({proposal_open_contract:{contract_id:778,is_sold:1,profit:1}})`);
+  check('manual watcher ignores a frame for another contract', ev(`state.localTrades.length===prevTrades+1 && !state.openContract`));
+
+  // Inspect the toast timers without waiting in real time; warnings/errors remain
+  // readable and routine messages cannot displace them during rapid trading.
+  ev(`window.realTimer=window.setTimeout; window.toastTimers=[]; window.setTimeout=(fn,delay)=>{toastTimers.push({fn,delay});return 1}; document.getElementById('toasts').innerHTML=''; toast('Bought','confirmed','ok');`);
+  check('routine notices appear immediately and start fading after 2.2 seconds', ev(`document.querySelector('#toasts .toast').textContent.includes('Bought') && toastTimers[0].delay===2200`));
+  ev(`toastTimers[0].fn()`);
+  check('routine notice fades quickly and is removed', ev(`document.querySelector('#toasts .toast').style.opacity==='0' && toastTimers[1].delay===130`));
+  ev(`toastTimers[1].fn(); toast('Warning','check positions','warn');toast('Error','check account','err')`);
+  check('warnings and errors have longer reading time', ev(`toastTimers[2].delay===5000 && toastTimers[3].delay===7000`));
+  ev(`toast('routine 1','x','ok');toast('routine 2','x','ok')`);
+  check('routine notices cannot evict safety messages', ev(`document.querySelector('#toasts .warn') && document.querySelector('#toasts .err') && document.querySelectorAll('#toasts .toast').length===3`));
+  ev(`window.setTimeout=realTimer; document.getElementById('toasts').innerHTML=''`);
 
 
   // Picker path previously referenced a missing function. Unknown types fail closed.

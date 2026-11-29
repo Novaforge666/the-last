@@ -36,10 +36,14 @@ function check(name, ok) { if(ok){passed++;console.log('  PASS '+name)} else {fa
   await ev('autoScanCycle(state.bot.runId)');
   check('selects highest score from fresh sample and quotes selected market and digit',ev(`reqs.length===2 && reqs[0].proposal===1 && reqs[0].underlying_symbol==='R_50' && reqs[0].contract_type==='DIGITUNDER' && reqs[0].barrier==='1' && reqs[0].duration===1 && reqs[1].buy==='quote1'`));
   check('one open contract locks bot until settlement',ev(`state.bot.pendingContract===123 && state.bot.busy && !state.bot.tradeInFlight`));
+  check('confirmed bot purchase renders before a status frame without claiming a live result',ev(`state.openContract.contract_id===123 && state.openContract.awaitingStatus && document.getElementById('openHint').textContent==='Awaiting live status' && document.getElementById('mtDrawerCount').textContent==='pending' && document.getElementById('openContract').textContent.includes('—') && Array.from(document.querySelectorAll('#toasts .toast')).some(x=>x.textContent.includes('Contract bought'))`));
+  ev(`watch({proposal_open_contract:{contract_id:123,is_sold:0,profit:0,buy_price:1,payout:9}})`);
+  check('first bot status frame promptly replaces the purchase preview',ev(`!state.openContract.awaitingStatus && document.getElementById('openHint').textContent==='Live'`));
   await ev('autoScanCycle(state.bot.runId)');
   check('pending contract prevents another trade',ev(`reqs.length===2`));
   ev(`watch({proposal_open_contract:{contract_id:123,is_sold:1,profit:-1,buy_price:1,payout:0}})`);
   check('loss applies martingale and remains armed without a rescan timer',ev(`state.bot.running && state.bot.nextStake===2 && state.bot.step===1 && state.bot.lossStreak===1 && state.bot.autoArmed.market==='R_50' && state.bot.autoArmed.def.type==='DIGITUNDER' && scheduled===0 && !state.bot.busy`));
+  check('bot settlement immediately clears the position, live badge and shows the loss',ev(`!state.openContract && document.getElementById('openHint').textContent==='No open position' && document.getElementById('mtDrawerCount').classList.contains('hidden') && Array.from(document.querySelectorAll('#toasts .toast')).some(x=>x.textContent.includes('Contract lost'))`));
   ev(`Markets.push('R_50',{epoch:Math.floor(Date.now()/1000),quote:'10.0001',pip_size:4}); Markets.push('R_50',{epoch:Math.floor(Date.now()/1000),quote:'10.0002',pip_size:4});`);
   await sleep(20);
   check('next available tick repeats the same contract with martingale and no new scan',ev(`reqs.filter(r=>r.proposal || r.buy).length===4 && reqs.filter(r=>r.proposal)[1].contract_type==='DIGITUNDER' && reqs.filter(r=>r.proposal)[1].barrier==='1' && reqs.filter(r=>r.proposal)[1].amount==='2.00' && reqs.filter(r=>r.proposal)[1].underlying_symbol==='R_50' && reqs.filter(r=>r.buy)[1].buy==='quote1' && state.bot.pendingContract===123 && scheduled===0`));
@@ -171,6 +175,10 @@ function check(name, ok) { if(ok){passed++;console.log('  PASS '+name)} else {fa
   ev(`proposalBackoffUntil=0;socket.request=req=>{reqs.push(req);if(req.proposal)return Promise.resolve({proposal:{id:'fixed',ask_price:1}});if(req.buy)return Promise.resolve({buy:{contract_id:1002,buy_price:1,payout:2}});return Promise.resolve({})};Markets.push('R_50',{epoch:Math.floor(Date.now()/1000),quote:'10.0003',pip_size:4})`);await sleep(20);
   check('fixed bot resumes on an eligible tick after the pause',ev(`state.bot.pendingContract===1002 && reqs.filter(r=>r.buy).length===1`));
   ev(`stopBot('test');watch({proposal_open_contract:{contract_id:1002,is_sold:1,profit:0,buy_price:1,payout:1}});proposalBackoffUntil=0;proposalRateStrikes=0;proposalRateLast=0`);
+  ev(`state.bot.running=true;state.bot.pendingContract=2001;state.bot.busy=true;window.beforeIncomplete=state.localTrades.length;botTrackContract(2001);watch({proposal_open_contract:{contract_id:2001,is_sold:1,profit:null,buy_price:1,payout:0}})`);
+  check('incomplete bot settlement stops and remains locked without recording a result',ev(`!state.bot.running && state.bot.pendingContract===2001 && state.openContract && document.getElementById('openHint').textContent==='Settlement pending' && state.localTrades.length===beforeIncomplete`));
+  ev(`watch({proposal_open_contract:{contract_id:2001,is_sold:1,profit:-1,buy_price:1,payout:0}})`);
+  check('later complete bot settlement unlocks and records only the confirmed result',ev(`state.bot.pendingContract===null && !state.openContract && state.localTrades.length===beforeIncomplete+1 && state.localTrades[0].profit===-1`));
   const unexpected=errors.filter(e=>!/getContext|canvas|scrollTo/i.test(e));
   check('no unexpected runtime errors',unexpected.length===0);if(unexpected.length)console.log(unexpected);
   console.log(`\n${passed} passed, ${failed} failed`);w.close();process.exit(failed?1:0);

@@ -23,7 +23,7 @@ html.tf-landing{overflow:hidden}
 .tf-auth-vector:before,.tf-auth-vector:after{content:"";position:absolute;inset:0;border:1px solid rgba(250,204,21,.26);border-top:2px solid #facc15;border-radius:50%;animation:tf-orbit 3s linear infinite}
 .tf-auth-vector:after{inset:15px;border-color:rgba(250,204,21,.18);border-bottom:2px solid #facc15;animation-direction:reverse;animation-duration:2s}
 .tf-auth-vector svg{width:76px;height:76px;filter:drop-shadow(0 0 12px rgba(250,204,21,.45))}
-.tf-auth-vector .tf-auth-eye{stroke:#ff483d;filter:drop-shadow(0 0 3px #ff1f19)}
+.tf-auth-vector .tf-auth-iris{stroke:#ff483d;filter:drop-shadow(0 0 3px #ff1f19)}
 .tf-auth-kicker,.tf-auth-progress-label{color:#facc15;font:700 10px/1.5 ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase}
 .tf-auth-card h2{font-size:clamp(23px,6vw,31px);line-height:1.2;letter-spacing:-.04em;margin:12px 0}
 .tf-auth-card p{color:#b6b6bd;font-size:14px;line-height:1.6;margin:0 0 18px}
@@ -44,7 +44,7 @@ html.tf-landing{overflow:hidden}
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-<link rel="icon" type="image/png" href="/assets/tick-extinction-red-eye-icon.png" />
+<link rel="icon" type="image/png" href="/assets/tick-extinction-gold-outline-icon.png" />
 <title>Tick Extinction — Deriv Trading Terminal</title>
 <meta name="description" content="A third-party Deriv trading terminal with live market data, manual trades, bots, tick analysis and entry signals." />
 <link rel="canonical" href="https://the-last-weld.vercel.app/" />
@@ -442,7 +442,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 @keyframes dashboard-breathe{0%,100%{transform:scale(.94);filter:drop-shadow(0 0 8px rgba(250,204,21,.15))}50%{transform:scale(1.04);filter:drop-shadow(0 0 25px rgba(250,204,21,.6))}}
 @keyframes logo-blink{0%,22%,38%,46%,62%,100%{transform:scaleY(0)}27%,33%,51%,57%{transform:scaleY(1)}}
 /* A translucent copy of the gold artwork creates a steady, full-logo halo. */
-.living-mark .logo-aura{position:absolute;inset:0;background:url('/assets/tick-extinction-red-eye-glow.png') center/100% 100% no-repeat;filter:blur(clamp(5px,1.2vw,10px));opacity:1;mix-blend-mode:screen;pointer-events:none}
+.living-mark .logo-aura{position:absolute;inset:0;background:url('/assets/tick-extinction-gold-outline-glow.png') center/100% 100% no-repeat;filter:blur(clamp(5px,1.2vw,10px));opacity:1;mix-blend-mode:screen;pointer-events:none}
 /* Gold glints follow the rising arrow, not the eye or the surrounding mark. */
 .logo-arrow-glitter{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .logo-arrow-trace{fill:none;stroke:#fff0a3;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:12 88;stroke-dashoffset:100;opacity:0;filter:drop-shadow(0 0 6px #ffc126);animation:arrow-glint 3s ease-in-out infinite}
@@ -513,23 +513,23 @@ html[data-theme="light"] .tab:not(.active) .pill{color:#a12626}
 .sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 #toasts{
   position:fixed;right:16px;bottom:16px;z-index:120;
-  display:flex;flex-direction:column;gap:6px;width:min(290px,calc(100vw - 24px));
+  display:flex;flex-direction:column;gap:5px;width:min(260px,calc(100vw - 24px));
   pointer-events:none;
 }
 .toast{
   border:1px solid var(--line-2);border-left:3px solid var(--line-3);border-radius:var(--radius-sm);
   background:rgba(20,20,20,.96);backdrop-filter:blur(12px);
   box-shadow:var(--shadow-pop);
-  padding:8px 10px;font-size:11.5px;line-height:1.4;color:var(--txt);
-  animation:slidein .2s ease;
+  padding:7px 9px;font-size:11px;line-height:1.4;color:var(--txt);
+  animation:slidein .12s ease;
 }
 .toast.err{border-left-color:var(--danger)}
 .toast.ok{border-left-color:var(--up)}
-.toast.warn{border-left-color:var(--warn)}
+.toast.warn,.toast.loss{border-left-color:var(--warn)}
 .toast.info{border-left-color:var(--blue)}
 .toast b{
   display:block;font-family:var(--mono);font-size:9px;letter-spacing:.16em;
-  text-transform:uppercase;color:var(--muted);margin-bottom:4px;
+  text-transform:uppercase;color:var(--muted);margin-bottom:3px;
 }
 .toast.ok b{color:var(--up)}
 .toast.err b{color:#fca5a5}
@@ -869,7 +869,7 @@ footer.foot .links a:hover{color:var(--acc)}
   .acct-actions{flex-wrap:nowrap}
   .acct-actions .user-language select{width:78px;font-size:10.5px;padding-left:5px}
   .stat .v{font-size:16px}
-  #toasts{left:auto;right:10px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:min(260px,calc(100vw - 20px))}
+  #toasts{left:auto;right:10px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:min(235px,calc(100vw - 20px))}
   .signals{grid-template-columns:minmax(0,1fr)}
   .topbar-spacer{display:none}
   .acct{order:3}
@@ -2346,7 +2346,7 @@ body.bb-open #toasts{bottom:auto;top:10px}
   <h1 class="sr-only">Tick Extinction — Deriv trading terminal</h1>
   <div class="topbar-inner">
     <div class="brand">
-      <img class="logo" src="/assets/tick-extinction-red-eye.webp" alt="" width="30" height="30" />
+      <img class="logo" src="/assets/tick-extinction-gold-outline.webp" alt="" width="30" height="30" />
       <div class="brand-txt">
         <strong>TICK <em>EXTINCTION</em></strong>
         <span>Deriv market terminal</span>
@@ -2426,7 +2426,7 @@ body.bb-open #toasts{bottom:auto;top:10px}
           <span class="dashboard-eyebrow">TICK EXTINCTION · DASHBOARD</span>
           <h1 id="dashboardGreeting">Ah, another Tuesday, trader. Hi.</h1>
         </div>
-        <div class="dashboard-emblem" aria-hidden="true"><span class="living-mark"><img src="/assets/tick-extinction-red-eye.webp" alt="" width="768" height="768"><span class="logo-aura" aria-hidden="true"></span><svg class="logo-arrow-glitter" viewBox="0 0 768 768" aria-hidden="true" focusable="false"><path class="logo-arrow-trace" pathLength="100" d="M270 539 L334 462 L363 487 L400 428 L438 460 L500 394"/><path class="logo-arrow-spark" d="M501 371 L504 383 L516 386 L504 389 L501 401 L498 389 L486 386 L498 383 Z"/><path class="logo-arrow-spark second" d="M438 443 L440 451 L448 453 L440 455 L438 463 L436 455 L428 453 L436 451 Z"/></svg><svg class="logo-eye" viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true"><path d="M0 25 Q50 -25 100 25 Q50 75 0 25Z" fill="#101010"/><path d="M4 25 Q50 32 96 25" fill="none" stroke="#ff483d" stroke-width="3" stroke-linecap="round"/></svg></span></div>
+        <div class="dashboard-emblem" aria-hidden="true"><span class="living-mark"><img src="/assets/tick-extinction-gold-outline.webp" alt="" width="768" height="768"><span class="logo-aura" aria-hidden="true"></span><svg class="logo-arrow-glitter" viewBox="0 0 768 768" aria-hidden="true" focusable="false"><path class="logo-arrow-trace" pathLength="100" d="M270 539 L334 462 L363 487 L400 428 L438 460 L500 394"/><path class="logo-arrow-spark" d="M501 371 L504 383 L516 386 L504 389 L501 401 L498 389 L486 386 L498 383 Z"/><path class="logo-arrow-spark second" d="M438 443 L440 451 L448 453 L440 455 L438 463 L436 455 L428 453 L436 451 Z"/></svg><svg class="logo-eye" viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true"><path d="M0 25 Q50 -25 100 25 Q50 75 0 25Z" fill="#101010"/><path d="M4 25 Q50 32 96 25" fill="none" stroke="#f3b51c" stroke-width="3" stroke-linecap="round"/></svg></span></div>
       </div>
       <div class="dashboard-actions">
         <h2 data-i18n="quickActions">Quick actions</h2>
@@ -3768,14 +3768,27 @@ function toast(title, msg, kind) {
   const el = document.createElement("div");
   el.className = "toast " + (kind || "info");
   el.innerHTML = "<b>" + esc(title) + "</b>" + esc(msg);
+  // Routine trade notices must not push a still-readable safety warning away.
+  if (host.children.length >= 3) {
+    const routine = Array.from(host.children).find(item => !item.classList.contains("warn") && !item.classList.contains("err"));
+    if (routine) routine.remove();
+    else if (kind === "err") {
+      const warning = Array.from(host.children).find(item => item.classList.contains("warn"));
+      (warning || host.firstElementChild).remove();
+    } else if (kind === "warn") {
+      const warning = Array.from(host.children).find(item => item.classList.contains("warn"));
+      if (warning) warning.remove(); else return;
+    }
+    // If all three slots contain safety messages, allow one routine notice
+    // alongside them so a confirmed purchase or result is still visible.
+  }
   host.appendChild(el);
   setTimeout(() => {
+    el.style.transition = "opacity .12s ease, transform .12s ease";
     el.style.opacity = "0";
-    el.style.transform = "translateY(6px)";
-    el.style.transition = "opacity .25s ease, transform .25s ease";
-    setTimeout(() => el.remove(), 260);
-  }, kind === "err" ? 8000 : 3500);
-  while (host.children.length > 3) host.firstElementChild.remove();
+    el.style.transform = "translateY(4px)";
+    setTimeout(() => el.remove(), 130);
+  }, kind === "err" ? 7000 : kind === "warn" ? 5000 : 2200);
 }
 
 function setBanner(kind, html) {
@@ -4704,7 +4717,7 @@ function showOAuthLoading() {
   box.id = "tfAuthLoading";
   box.setAttribute("role", "status");
   box.setAttribute("aria-live", "polite");
-  box.innerHTML = '<img class="tf-auth-watermark" src="/assets/tick-extinction-red-eye.webp" alt="" aria-hidden="true"><div class="tf-auth-card"><div class="tf-auth-vector" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none" stroke="#facc15" stroke-width="1.5"><path d="M40 7 70 61H10Z"/><path d="M40 17 61 55H19Z" opacity=".55"/><circle class="tf-auth-eye" cx="40" cy="40" r="7"/><path class="tf-auth-eye" d="M24 40 Q40 24 56 40 Q40 56 24 40Z"/><path d="M8 24h10M62 24h10M40 0v8M40 72v8" opacity=".65"/></svg></div><div class="tf-auth-kicker">Authorization received · Welcome sequence</div><h2 id="tfAuthGreeting">Ah, another Tuesday, trader. Hi.</h2><p>Preparing your terminal. Your connection can continue in the background.</p><div class="tf-auth-progress-label" aria-hidden="true"><span>Initializing interface</span><span>● ● ●</span></div><div class="tf-auth-track" aria-hidden="true"><div class="tf-auth-fill"></div></div><button type="button">Continue in background</button></div>';
+  box.innerHTML = '<img class="tf-auth-watermark" src="/assets/tick-extinction-gold-outline.webp" alt="" aria-hidden="true"><div class="tf-auth-card"><div class="tf-auth-vector" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none" stroke="#facc15" stroke-width="1.5"><path d="M40 7 70 61H10Z"/><path d="M40 17 61 55H19Z" opacity=".55"/><circle class="tf-auth-iris" cx="40" cy="40" r="7"/><path class="tf-auth-eye-outline" d="M24 40 Q40 24 56 40 Q40 56 24 40Z"/><path d="M8 24h10M62 24h10M40 0v8M40 72v8" opacity=".65"/></svg></div><div class="tf-auth-kicker">Authorization received · Welcome sequence</div><h2 id="tfAuthGreeting">Ah, another Tuesday, trader. Hi.</h2><p>Preparing your terminal. Your connection can continue in the background.</p><div class="tf-auth-progress-label" aria-hidden="true"><span>Initializing interface</span><span>● ● ●</span></div><div class="tf-auth-track" aria-hidden="true"><div class="tf-auth-fill"></div></div><button type="button">Continue in background</button></div>';
   box.querySelector("button").addEventListener("click", hideOAuthLoading);
   document.body.appendChild(box);
   oauthWelcomeDeadline = Date.now() + 5000;
@@ -6549,11 +6562,13 @@ function subscribeOpenContract(contractId, contractType) {
   socket.forget("poc");
   state.openContract = null;
   const handle = msg => {
-    if (!msg || !msg.proposal_open_contract) return;
+    if (!msg || !msg.proposal_open_contract || String(msg.proposal_open_contract.contract_id) !== String(contractId)) return;
     const c = Object.assign({}, msg.proposal_open_contract);
     if (!c.contract_type && contractType) c.contract_type = contractType;
-    state.openContract = c;
-    renderOpenContract();
+    if (!c.is_sold || !hasSettlementProfit(c)) {
+      state.openContract = c;
+      renderOpenContract();
+    }
     if (c.is_sold) {
       if (!hasSettlementProfit(c)) {
         setBanner("warn", "<b>Settlement incomplete.</b> Profit was not provided. Check Deriv positions and history.");
@@ -6563,7 +6578,7 @@ function subscribeOpenContract(contractId, contractType) {
       finishContract(c);
       socket.forget("poc");
       state.openContract = null;
-      setTimeout(renderOpenContract, 250);
+      renderOpenContract();
     }
   };
   // onData = later subscription frames, onOpen = the first response.
@@ -6610,10 +6625,10 @@ function finishContract(c) {
     symbol: contractSymbol(c)
   });
   if (state.localTrades.length > 60) state.localTrades.pop();
+  toast(pl >= 0 ? "Contract won" : "Contract lost", (CONTRACT_LABEL[c.contract_type] || c.contract_type || "Contract") + " · " + (pl >= 0 ? "+" : "") + money(pl), pl >= 0 ? "ok" : "loss");
   renderTrades();
   refreshSettlementHistory();
   pushLog(pl >= 0 ? "win" : "loss", "Contract " + c.contract_id + " settled " + (pl >= 0 ? "won " : "lost ") + money(pl) + ".");
-  toast(pl >= 0 ? "Contract won" : "Contract lost", (CONTRACT_LABEL[c.contract_type] || c.contract_type) + " · " + (pl >= 0 ? "+" : "") + money(pl), pl >= 0 ? "ok" : "warn");
   flashTradeButton(pl >= 0);
 }
 
@@ -6626,11 +6641,22 @@ function autoExpandPanel(name) {
   if (head) head.setAttribute("aria-expanded", "true");
 }
 
+// A buy response confirms the purchase, not the live or final contract status.
+function showBotPurchase(buy, contractType, market, barrier) {
+  state.openContract = {
+    contract_id: buy.contract_id, contract_type: contractType,
+    underlying_symbol: market, buy_price: buy.buy_price, payout: buy.payout,
+    purchase_time: buy.purchase_time, barrier: barrier, awaitingStatus: true
+  };
+  renderOpenContract();
+  toast("Contract bought", (CONTRACT_LABEL[contractType] || contractType) + " · " + money(buy.buy_price) + " → " + money(buy.payout), "ok");
+}
+
 function renderOpenContract() {
   const host = $("#openContract");
   const c = state.openContract;
   const hint = $("#openHint");
-  if (c) mtDrawerBadge();
+  mtDrawerBadge();
   if (!state.auth) {
     host.innerHTML = '<div class="empty">Log in to trade. Open positions appear here.</div>';
     hint.textContent = "Not logged in";
@@ -6647,7 +6673,7 @@ function renderOpenContract() {
   const left = num(c.date_expiry) ? Math.max(0, num(c.date_expiry) - now) : null;
   const total = num(c.date_expiry) && num(c.date_start) ? Math.max(1, num(c.date_expiry) - num(c.date_start)) : null;
   const prog = total && left != null ? clamp(((total - left) / total) * 100, 0, 100) : 0;
-  hint.textContent = c.is_sold ? "Settled" : "Live";
+  hint.textContent = c.awaitingStatus ? "Awaiting live status" : c.is_sold ? (hasSettlementProfit(c) ? "Settled" : "Settlement pending") : "Live";
   host.innerHTML =
     '<div class="open-card">' +
       '<div class="top">' +
@@ -6666,10 +6692,10 @@ function renderOpenContract() {
         '<div class="meta-line"><span class="k">Payout</span><span class="v">' + esc(money(c.payout)) + "</span></div>" +
         '<div class="meta-line"><span class="k">Entry spot</span><span class="v">' + esc(contractEntrySpot(c) == null ? "—" : fmtPrice(contractEntrySpot(c), contractSymbol(c))) + "</span></div>" +
         '<div class="meta-line"><span class="k">' + (c.is_sold ? "Exit spot" : "Current spot") + '</span><span class="v">' + esc(fmtPrice(c.is_sold ? contractExitSpot(c) : c.current_spot, contractSymbol(c))) + "</span></div>" +
-        '<div class="meta-line"><span class="k">Barrier</span><span class="v">' + esc(c.barrier || "—") + "</span></div>" +
+        '<div class="meta-line"><span class="k">Barrier</span><span class="v">' + esc(c.barrier != null && c.barrier !== "" ? c.barrier : "—") + "</span></div>" +
         '<div class="meta-line"><span class="k">Ticks left</span><span class="v">' + (c.tick_count != null ? esc(c.tick_count) : "—") + "</span></div>" +
         '<div class="meta-line"><span class="k">Expires</span><span class="v">' + esc(c.date_expiry ? timeStr(c.date_expiry) : "—") + "</span></div>" +
-        '<div class="meta-line"><span class="k">Status</span><span class="v">' + esc(c.status || "open") + "</span></div>" +
+        '<div class="meta-line"><span class="k">Status</span><span class="v">' + esc(c.status || (c.awaitingStatus ? "Awaiting live status" : "open")) + "</span></div>" +
       "</div>" +
     "</div>";
 }
@@ -6800,7 +6826,7 @@ function mtDrawerBadge() {
   const live = !!state.openContract;
   badge.classList.toggle("hidden", !live);
   if (tab) tab.classList.toggle("live", live);
-  if (live) badge.textContent = "live";
+  if (live) badge.textContent = state.openContract.awaitingStatus || (state.openContract.is_sold && !hasSettlementProfit(state.openContract)) ? "pending" : "live";
 }
 
 function initDrawer() {
@@ -8317,6 +8343,7 @@ async function placeBotTrade(cfg, decision) {
     throw { message: "Order status unknown. Check Deriv positions before restarting." };
   }
   b.pendingContract = c.contract_id;
+  showBotPurchase(c, contract, cfg.market, BARRIER_CONTRACTS.includes(contract) ? barrier : null);
   if (cfg.strategy === "auto_scan" && !decision.repeat && b.running && b.runId === runId) {
     b.autoArmed = { market: cfg.market, def: decision.def };
     pushLog("sys", "Continuous mode armed · repeating " + MARKETS[cfg.market].name + " · " + decision.def.label + " on the next available ticks without rescanning.");
@@ -8341,9 +8368,11 @@ function botTrackContract(contractId) {
   const handle = msg => {
     const c = msg && msg.proposal_open_contract;
     if (!c || String(c.contract_id) !== String(contractId) || b.pendingContract !== contractId) return;
-    // Mirror the bot's position into the Open contract panel.
-    state.openContract = c;
-    renderOpenContract();
+    // Live and incomplete frames remain visible; complete settlements clear once.
+    if (!c.is_sold || !hasSettlementProfit(c)) {
+      state.openContract = c;
+      renderOpenContract();
+    }
     if (!c.is_sold) return;
     if (!hasSettlementProfit(c)) {
       if (b.running) { stopBot("Settlement profit unavailable; check Deriv positions and history."); toast("Settlement incomplete", "The bot remains locked until a complete settlement arrives.", "warn"); }
@@ -10598,6 +10627,7 @@ const DBots = {
     }
     this.pending = c.contract_id;
     this.pendingSignal = !!entry;
+    showBotPurchase(c, contract, entry ? entry.market : cfg.market, BARRIER_CONTRACTS.includes(contract) ? barrier : null);
     this.addTransaction(c, contract, BARRIER_CONTRACTS.includes(contract) ? barrier : null);
     this.log("buy", "Bought " + c.contract_id + " · " + money(c.buy_price) + " → payout " + money(c.payout) +
       " · " + dur + (unit === "t" ? " tick" + (dur === 1 ? "" : "s") : "s") +
@@ -10612,8 +10642,10 @@ const DBots = {
     const handle = msg => {
       const c = msg && msg.proposal_open_contract;
       if (!c || String(c.contract_id) !== String(contractId) || this.pending !== contractId) return;
-      state.openContract = c;
-      renderOpenContract();
+      if (!c.is_sold || !hasSettlementProfit(c)) {
+        state.openContract = c;
+        renderOpenContract();
+      }
       if (!c.is_sold) return;
       if (!hasSettlementProfit(c)) {
         if (this.running) { this.stop("Settlement profit unavailable; check Deriv positions and history."); toast("Settlement incomplete", "The bot remains locked until a complete settlement arrives.", "warn"); }
@@ -11705,7 +11737,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:20px 0
 .hero-art .logo-eye{position:absolute;left:39.8%;top:28.2%;width:20.4%;height:10.8%;transform:scaleY(0);transform-origin:center;animation:logo-blink 2s ease-in-out infinite;pointer-events:none}
 @keyframes logo-blink{0%,22%,38%,46%,62%,100%{transform:scaleY(0)}27%,33%,51%,57%{transform:scaleY(1)}}
 /* A translucent copy of the gold artwork creates a steady, full-logo halo. */
-.living-mark .logo-aura{position:absolute;inset:0;background:url('/assets/tick-extinction-red-eye-glow.png') center/100% 100% no-repeat;filter:blur(clamp(5px,1.2vw,10px));opacity:1;mix-blend-mode:screen;pointer-events:none}
+.living-mark .logo-aura{position:absolute;inset:0;background:url('/assets/tick-extinction-gold-outline-glow.png') center/100% 100% no-repeat;filter:blur(clamp(5px,1.2vw,10px));opacity:1;mix-blend-mode:screen;pointer-events:none}
 /* Gold glints follow the rising arrow, not the eye or the surrounding mark. */
 .logo-arrow-glitter{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .logo-arrow-trace{fill:none;stroke:#fff0a3;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:12 88;stroke-dashoffset:100;opacity:0;filter:drop-shadow(0 0 6px #ffc126);animation:arrow-glint 3s ease-in-out infinite}
@@ -11809,7 +11841,7 @@ footer a{color:var(--muted)}
 <body>
 <div class="wrap">
   <nav>
-    <a class="logo" href="#top"><img src="/assets/tick-extinction-red-eye.webp" alt=""><span>Tick <b>Extinction</b></span></a>
+    <a class="logo" href="#top"><img src="/assets/tick-extinction-gold-outline.webp" alt=""><span>Tick <b>Extinction</b></span></a>
     <div class="nav-links">
       <a class="hide-m" href="#features">Features</a>
       <a class="hide-m" href="#how">How it works</a>
@@ -11833,7 +11865,7 @@ footer a{color:var(--muted)}
     </div>
 
     <div class="hero-art" aria-label="Tick Extinction emblem">
-      <span class="living-mark"><img src="/assets/tick-extinction-red-eye.webp" alt="Tick Extinction logo" width="768" height="768"><span class="logo-aura" aria-hidden="true"></span><svg class="logo-arrow-glitter" viewBox="0 0 768 768" aria-hidden="true" focusable="false"><path class="logo-arrow-trace" pathLength="100" d="M270 539 L334 462 L363 487 L400 428 L438 460 L500 394"/><path class="logo-arrow-spark" d="M501 371 L504 383 L516 386 L504 389 L501 401 L498 389 L486 386 L498 383 Z"/><path class="logo-arrow-spark second" d="M438 443 L440 451 L448 453 L440 455 L438 463 L436 455 L428 453 L436 451 Z"/></svg><svg class="logo-eye" viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true"><path d="M0 25 Q50 -25 100 25 Q50 75 0 25Z" fill="#101010"/><path d="M4 25 Q50 32 96 25" fill="none" stroke="#ff483d" stroke-width="3" stroke-linecap="round"/></svg></span>
+      <span class="living-mark"><img src="/assets/tick-extinction-gold-outline.webp" alt="Tick Extinction logo" width="768" height="768"><span class="logo-aura" aria-hidden="true"></span><svg class="logo-arrow-glitter" viewBox="0 0 768 768" aria-hidden="true" focusable="false"><path class="logo-arrow-trace" pathLength="100" d="M270 539 L334 462 L363 487 L400 428 L438 460 L500 394"/><path class="logo-arrow-spark" d="M501 371 L504 383 L516 386 L504 389 L501 401 L498 389 L486 386 L498 383 Z"/><path class="logo-arrow-spark second" d="M438 443 L440 451 L448 453 L440 455 L438 463 L436 455 L428 453 L436 451 Z"/></svg><svg class="logo-eye" viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true"><path d="M0 25 Q50 -25 100 25 Q50 75 0 25Z" fill="#101010"/><path d="M4 25 Q50 32 96 25" fill="none" stroke="#f3b51c" stroke-width="3" stroke-linecap="round"/></svg></span>
       <span class="art-label" aria-hidden="true">Observe · Analyse · Navigate</span>
     </div>
   </header>

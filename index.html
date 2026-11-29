@@ -473,10 +473,13 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 @media(max-width:600px){#pane-dashboard{padding:16px 0 26px}.dashboard-welcome{min-height:0;padding:26px 22px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}.dashboard-welcome-copy{max-width:100%}.dashboard-emblem{position:relative;top:auto;right:auto;transform:none;align-self:center;width:min(80%,230px);opacity:1}.dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-grid button{min-height:70px;font-size:14px;padding:14px}.dashboard-actions{margin-top:25px}}
 @media(prefers-reduced-motion:reduce){.dashboard-grid button{transition:none}.dashboard-emblem:before,.dashboard-emblem:after,.living-mark,.living-mark .logo-stage,.living-mark .logo-stage:before,.living-mark .logo-stage:after,.living-mark .logo-static,.living-mark .logo-star path,.living-mark .logo-eye,.living-mark .logo-arrow-trace,.living-mark .logo-arrow-spark{animation:none!important}}
 .tabbar::-webkit-scrollbar{display:none}
+.tabbar-inner::-webkit-scrollbar{height:4px}
+.tabbar-inner::-webkit-scrollbar-thumb{background:var(--line-3);border-radius:4px}
 .tabbar-inner{
   max-width:1560px;margin:0 auto;display:flex;gap:5px;min-width:0;
   background:var(--panel);border:1px solid var(--acc-line);border-radius:16px;
   padding:5px;box-shadow:0 8px 26px -20px var(--acc-dim);
+  overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;
 }
 .tab{
   appearance:none;border:1px solid var(--line-2);background:var(--panel-2);color:var(--txt);
@@ -484,9 +487,9 @@ input[type=range]{width:100%;accent-color:var(--acc)}
   letter-spacing:0;text-transform:none;border-radius:11px;
   transition:background .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease;
   display:flex;align-items:center;justify-content:center;gap:8px;
-  flex:1 1 0;min-width:0;white-space:normal;text-align:center;line-height:1.2;
+  flex:1 0 auto;min-width:max-content;white-space:nowrap;text-align:center;line-height:1.2;
 }
-.tab > [data-i18n]{min-width:0;overflow-wrap:anywhere}
+.tab > [data-i18n]{min-width:0;white-space:nowrap}
 .tab:hover{color:var(--txt);background:var(--panel-3);border-color:var(--acc-line)}
 .tab:focus-visible{outline:2px solid var(--acc);outline-offset:2px;position:relative;z-index:1}
 .tab.active{
@@ -1509,8 +1512,8 @@ html[data-theme="light"] .mt-block-pred .mt-digits button.active.current::after{
   .topbar{position:relative}
   .topbar-inner{flex-wrap:wrap;gap:8px;padding:9px 12px}
   .brand-txt span{display:none}
-  .tabbar-inner{overflow-x:auto;scrollbar-width:none}
-  .tabbar-inner::-webkit-scrollbar{display:none}
+  .tabbar-inner{overflow-x:auto;scrollbar-width:thin}
+  .tabbar-inner::-webkit-scrollbar{display:block;height:4px}
   .tab{white-space:nowrap;padding:9px 12px;font-size:13px}
   .mt-block-pred .mt-digits button{padding:7px 0 11px}
   .mt-block-pred .mt-digits button b{font-size:15px}
@@ -1522,17 +1525,13 @@ html[data-theme="light"] .mt-block-pred .mt-digits button.active.current::after{
   .bl-canvas{min-height:420px;height:58vh}
   .bl-side{position:fixed;inset:auto 0 0 0;max-height:70vh;border-radius:14px 14px 0 0;z-index:75}
 }
-/* A compact vertical tab list scrolls independently of the page on phones. */
+/* Keep every tab in one independently scrollable row at every width. */
 @media (max-width:860px){
-  .tabbar{overflow:visible;padding:4px 6px}
-  .tabbar-inner{display:flex;flex-direction:column;max-height:92px;min-width:0;width:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;border-radius:12px;gap:3px}
-  .tabbar-inner::-webkit-scrollbar{display:block;width:4px}
-  .tabbar-inner::-webkit-scrollbar-thumb{background:var(--line-3);border-radius:4px}
-  .tab{flex:0 0 auto;min-width:0;min-height:38px;justify-content:center;text-align:center;white-space:normal;line-height:1.15;padding:6px 8px;gap:4px}
+  .tabbar{overflow:hidden;padding:4px 6px}
+  .tabbar-inner{width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  .tab{flex:1 0 auto;min-width:max-content;min-height:40px;white-space:nowrap}
   .tab .pill{flex:0 0 auto;padding:1px 4px;font-size:8px}
 }
-
-
 
 /* Very small phones: trim the chrome further, never the trade buttons. */
 @media (max-width:420px){
@@ -2433,6 +2432,7 @@ body.bb-open #toasts{bottom:auto;top:10px}
         </div>
         <div class="bal"><span id="balance">—</span><small id="balanceCur"></small></div>
       </div>
+      <button class="btn ghost sm hidden" id="btnSwitchAccount" type="button" data-i18n="switchAccount">Switch account</button>
       <div class="acct-actions" id="guestActions">
         <button class="icon-btn theme-btn" id="themeToggle" type="button" aria-label="Switch to light theme" title="Switch theme">
           <svg viewBox="0 0 24 24" aria-hidden="true" class="ico-moon"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -2910,6 +2910,7 @@ body.bb-open #toasts{bottom:auto;top:10px}
               <span class="tiny dim">Account in use:</span>
               <span class="badge soft" id="botAcctBadge">—</span>
             </div>
+            <div class="tiny warnc" id="botSettingsProblem" role="status" aria-live="polite"></div>
             <div class="row" style="margin-top:12px">
               <button class="btn primary" id="btnBotStart">▶ Start bot</button>
               <button class="btn danger" id="btnBotStop" disabled>■ Stop</button>
@@ -3584,7 +3585,7 @@ body.bb-open #toasts{bottom:auto;top:10px}
 <div class="modal-back hidden" id="accountPickBack" role="dialog" aria-modal="true" aria-labelledby="accountPickTitle">
   <div class="modal">
     <h4 id="accountPickTitle">Choose Options account</h4>
-    <p>Deriv returned more than one Options account for this login. Pick the one to use.</p>
+    <p id="accountPickHelp">Deriv returned more than one Options account for this login. Pick the one to use.</p>
     <div class="pat-accounts" id="accountPickList"></div>
     <div class="actions">
       <button class="btn ghost sm" id="accountPickDisconnect">Disconnect</button>
@@ -3794,6 +3795,8 @@ const state = {
   loginPending: false,
   authMode: null,             // "pat" | "oauth" | null
   optionsAccount: null,        // account selected from GET /trading/v1/options/accounts
+  accountSwitching: false,     // blocks new orders while the account picker is active
+  manualContracts: new Map(),  // all locally tracked manual/quick contracts
   authExpiresAt: null,         // OAuth access-token expiry (ms epoch), if known
   loginFailed: false,          // keep the OAuth/token error banner on screen
   proposal: null,              // quote for the upper direction button
@@ -4373,6 +4376,7 @@ const PKCE_VERIFIER_KEY = "tickforge.pkce.verifier";
 const PKCE_STATE_KEY = "tickforge.pkce.state";
 
 let accountPickResolve = null; // open Options-account picker promise, if any
+let accountPickMode = "login";
 
 function isPat(token) {
   return /^pat_[A-Za-z0-9_-]{8,}$/.test(String(token || "").trim());
@@ -4645,6 +4649,11 @@ function makeOptionsProvider(accountId, kind) {
 /* The account picker can be dismissed: that drops the pending login and leaves
    the terminal in guest mode rather than half-authorised. */
 function disconnectFromAccountPicker() {
+  if (accountPickMode === "switch") {
+    $id("accountPickBack").classList.add("hidden");
+    if (accountPickResolve) { const r = accountPickResolve; accountPickResolve = null; r(null); }
+    return;
+  }
   clearSession("oauth");
   state.token = null; state.authMode = null; state.authExpiresAt = null;
   const back = $id("accountPickBack");
@@ -4653,15 +4662,22 @@ function disconnectFromAccountPicker() {
   setBanner("warn", "<b>Deriv login not completed.</b> No account was selected. Live market data is still available.");
 }
 
-function showAccountPicker(accounts) {
+function showAccountPicker(accounts, opts) {
   if (accountPickResolve) return Promise.resolve(null);
+  opts = opts || {};
+  accountPickMode = opts.switching ? "switch" : "login";
   const back = $id("accountPickBack"), list = $id("accountPickList");
+  $id("accountPickTitle").textContent = opts.switching ? "Switch Options account" : "Choose Options account";
+  $id("accountPickHelp").textContent = opts.switching ? "Choose an available account. Real accounts use real money." : "Deriv returned more than one Options account for this login. Pick the one to use.";
+  $id("accountPickDisconnect").textContent = opts.switching ? "Cancel" : "Disconnect";
   list.replaceChildren();
   accounts.forEach(account => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "btn ghost";
-    button.textContent = account.account_id + " · " + String(account.account_type).toUpperCase() + " · " + (account.currency || "");
+    const current = opts.currentId === account.account_id;
+    button.textContent = account.account_id + " · " + String(account.account_type).toUpperCase() + " · " + (account.currency || "") + (current ? " · current" : "");
+    button.disabled = current;
     button.addEventListener("click", () => {
       back.classList.add("hidden");
       if (accountPickResolve) { const resolve = accountPickResolve; accountPickResolve = null; resolve(account); }
@@ -4683,7 +4699,7 @@ async function chooseOptionsAccount(accounts, token, kind) {
   if (accounts.length === 1) return { account: accounts[0], skipRealConfirm: false };
   // Interactive choices must never be covered by the welcome sequence.
   hideOAuthLoading();
-  const picked = await showAccountPicker(accounts, token, kind);
+  const picked = await showAccountPicker(accounts);
   return picked ? { account: picked, skipRealConfirm: false } : null;
 }
 
@@ -4707,7 +4723,20 @@ async function connectOptionsAccount(account, token, kind, opts) {
   }
 
   try {
+    if (opts.guard && !opts.guard()) throw { message: "Account or connection changed. Please try again." };
+    if (opts.beforeCommit) await opts.beforeCommit();
+    if (opts.guard && !opts.guard()) throw { message: "Account, connection, or trading activity changed. Please try again." };
+    // Mint the single-use URL only after the position check, just before connecting.
     const url = await fetchOptionsWsUrl(account.account_id, token, kind);
+    if (opts.guard && !opts.guard()) throw { message: "Account, connection, or trading activity changed. Please try again." };
+    if (opts.switching) {
+      socket.forget("balance");
+      ++state.proposalSeq;
+      state.proposal = null; state.proposalAlt = null;
+      state.openContract = null; state.manualDisplayId = null; state.trades = []; state.localTrades = []; state.ptCursor = null; state.ptRange = null;
+      ++tradesRequestSeq; tradesLoading = false;
+      clearTimeout(settlementHistoryTimer); settlementHistoryTimer = null;
+    }
     const expiresAt = kind === "oauth" ? Number(storageGet(OAUTH_EXPIRES_KEY) || 0) : null;
     storeSession(kind, token, account.account_id, expiresAt);
     state.apiStyle = "options-v1";
@@ -4715,6 +4744,8 @@ async function connectOptionsAccount(account, token, kind, opts) {
     state.optionsApplied = false;
     state.auth = null;
     state.balance = null;
+    state.accountType = null;
+    if (opts.switching) { renderAuth(); renderBalance(); renderProposal(); renderOpenContract(); renderTrades(); }
     socket.restart(url, false, makeOptionsProvider(account.account_id, kind));
     setBanner("info", "<b>OAuth connected.</b> Authorising " +
       esc(String(account.account_type || "").toUpperCase()) + " account <span class='mono'>" + esc(account.account_id) + "</span>…");
@@ -4723,6 +4754,62 @@ async function connectOptionsAccount(account, token, kind, opts) {
     const msg = (err && err.message) ? err.message : "Could not connect this account.";
     setBanner("err", "<b>Could not connect.</b> " + esc(msg)); toast("Login failed", msg, "err");
     return false;
+  }
+}
+
+// Switching is deliberately blocked while local orders or positions are unresolved.
+function accountSwitchProblem() {
+  if (!state.auth || !state.token || !state.optionsAccount || state.authMode !== "oauth") return "Log in to an Options account first.";
+  if (socket.status !== "open") return "Wait for the account connection to reconnect.";
+  if (state.orderUncertain || state.bot.uncertainOrder || DBots.uncertainOrder) return "Order status is unknown. Check Deriv positions and history before switching.";
+  if (buyInFlight || signalBotStarting || state.bot.running || state.bot.starting || state.bot.tradeInFlight || state.bot.pendingContract != null ||
+      DBots.running || DBots.starting || DBots.busy || DBots.tradeInFlight || DBots.signalTradeInFlight || DBots.pending != null)
+    return "Stop all bots and wait for every order and contract to settle before switching.";
+  if (state.manualContracts.size || state.openContract) return "Wait for your open contracts to settle before switching accounts.";
+  return "";
+}
+function setAccountSwitching(value) {
+  state.accountSwitching = !!value;
+  const button = $id("btnSwitchAccount");
+  if (button) { button.disabled = !!value; button.setAttribute("aria-busy", value ? "true" : "false"); }
+  const logoutButton = $id("btnLogout");
+  if (logoutButton) logoutButton.disabled = !!value;
+  updateBuyState(); validateBotSettings();
+}
+async function switchOptionsAccount() {
+  if (state.accountSwitching) return;
+  const problem = accountSwitchProblem();
+  if (problem) { toast("Cannot switch account", problem, "warn"); return; }
+  const accountId = state.auth.loginid, token = state.token, generation = socket.generation, kind = state.authMode;
+  const valid = () => !!state.auth && state.auth.loginid === accountId && state.token === token && state.authMode === kind &&
+    socket.status === "open" && socket.generation === generation && !accountSwitchProblem();
+  setAccountSwitching(true);
+  try {
+    const accounts = await fetchOptionsAccounts(token, kind);
+    if (!valid()) throw { message: "Account, connection, or trading activity changed. Please try again." };
+    const eligible = accounts.filter(a => ["demo", "real"].includes(String(a.account_type || "").toLowerCase()));
+    if (!eligible.some(a => a.account_id !== accountId)) {
+      toast("No other Options account", "Deriv returned no other active demo or real Options account for this login.", "warn"); return;
+    }
+    const selected = await showAccountPicker(eligible, { switching: true, currentId: accountId });
+    if (!selected) return;
+    if (!valid()) throw { message: "Account, connection, or trading activity changed. Please try again." };
+    await connectOptionsAccount(selected, token, kind, {
+      switching: true, guard: valid,
+      beforeCommit: async () => {
+        if (!valid()) throw { message: "Account or trading activity changed. Please try again." };
+        const resp = await socket.request({ portfolio: 1 }, 15000, "check open positions");
+        if (!valid()) throw { message: "Account or connection changed while checking positions." };
+        if (!resp || !resp.portfolio || !Array.isArray(resp.portfolio.contracts))
+          throw { message: "Could not verify open positions. Check the account and try again." };
+        if (resp.portfolio.contracts.length)
+          throw { message: "Open positions remain on this account. Wait for them to settle before switching." };
+      }
+    });
+  } catch (err) {
+    toast("Could not switch account", apiMessage(err), "err");
+  } finally {
+    setAccountSwitching(false);
   }
 }
 
@@ -4921,9 +5008,13 @@ function logout() {
   clearSession(null);
   state.token = null; state.auth = null; state.balance = null; state.accountType = null;
   state.authMode = null; state.apiStyle = "options-v1"; state.optionsAccount = null; state.optionsApplied = false; state.authExpiresAt = null;
-  state.proposal = null; state.trades = [];
+  ++state.proposalSeq; ++tradesRequestSeq; tradesLoading = false;
+  clearTimeout(settlementHistoryTimer); settlementHistoryTimer = null;
+  state.proposal = null; state.proposalAlt = null; state.trades = []; state.localTrades = []; state.ptCursor = null; state.ptRange = null;
   socket.forget("balance");
   socket.forget("poc");
+  state.manualContracts.forEach((_, id) => socket.forget("poc:" + id));
+  state.manualContracts.clear(); state.manualDisplayId = null; state.openContract = null;
   socket.forget("botpoc");
   socket.forgetAllOfType("proposal_open_contract");
   socket.restart(CURRENT_PUBLIC_WS_URL, false);
@@ -5009,10 +5100,10 @@ socket.on("error", e => {
 // the full financial terminology has been reviewed.
 const LANGUAGE_KEY = "tickforge.language.v1";
 const LANGUAGE_TEXT = {
-  en: {dashboard:"Dashboard", quickActions:"Quick actions", accountControls:"Account controls", theme:"Theme", language:"Language", logout:"Log out", login:"Log in", manual:"Manual Trade", autoBots:"Auto Bots", freeBots:"Free bots", dbots:"Bot Editor", analysis:"Analysis", entryPoints:"Entry Points", openMenu:"Open account menu", closeMenu:"Close account menu", lightTheme:"Switch to light theme", darkTheme:"Switch to dark theme", partialTranslation:"Navigation and account controls are translated. Trading and risk details remain in English."},
-  es: {dashboard:"Panel", quickActions:"Acciones rápidas", accountControls:"Controles de cuenta", theme:"Tema", language:"Idioma", logout:"Cerrar sesión", login:"Iniciar sesión", manual:"Operación manual", autoBots:"Bots automáticos", freeBots:"Bots gratuitos", dbots:"Bot Editor", analysis:"Análisis", entryPoints:"Puntos de entrada", openMenu:"Abrir menú de cuenta", closeMenu:"Cerrar menú de cuenta", lightTheme:"Cambiar al tema claro", darkTheme:"Cambiar al tema oscuro", partialTranslation:"La navegación y los controles de cuenta están traducidos. Los detalles de operaciones y riesgos permanecen en inglés."},
-  fr: {dashboard:"Tableau de bord", quickActions:"Actions rapides", accountControls:"Commandes du compte", theme:"Thème", language:"Langue", logout:"Se déconnecter", login:"Se connecter", manual:"Trading manuel", autoBots:"Bots automatiques", freeBots:"Bots gratuits", dbots:"Bot Editor", analysis:"Analyse", entryPoints:"Points d’entrée", openMenu:"Ouvrir le menu du compte", closeMenu:"Fermer le menu du compte", lightTheme:"Passer au thème clair", darkTheme:"Passer au thème sombre", partialTranslation:"La navigation et les commandes du compte sont traduites. Les détails des opérations et des risques restent en anglais."},
-  sw: {dashboard:"Dashibodi", quickActions:"Vitendo vya haraka", accountControls:"Mipangilio ya akaunti", theme:"Mandhari", language:"Lugha", logout:"Ondoka", login:"Ingia", manual:"Biashara ya mikono", autoBots:"Boti za kiotomatiki", freeBots:"Boti za bure", dbots:"Bot Editor", analysis:"Uchanganuzi", entryPoints:"Sehemu za kuingia", openMenu:"Fungua menyu ya akaunti", closeMenu:"Funga menyu ya akaunti", lightTheme:"Badili hadi mandhari nyepesi", darkTheme:"Badili hadi mandhari nyeusi", partialTranslation:"Uelekezaji na mipangilio ya akaunti imetafsiriwa. Maelezo ya biashara na hatari yamesalia kwa Kiingereza."}
+  en: {dashboard:"Dashboard", quickActions:"Quick actions", accountControls:"Account controls", theme:"Theme", language:"Language", logout:"Log out", switchAccount:"Switch account", login:"Log in", manual:"Manual Trade", autoBots:"Auto Bots", freeBots:"Free bots", dbots:"Bot Editor", analysis:"Analysis", entryPoints:"Entry Points", openMenu:"Open account menu", closeMenu:"Close account menu", lightTheme:"Switch to light theme", darkTheme:"Switch to dark theme", partialTranslation:"Navigation and account controls are translated. Trading and risk details remain in English."},
+  es: {dashboard:"Panel", quickActions:"Acciones rápidas", accountControls:"Controles de cuenta", theme:"Tema", language:"Idioma", logout:"Cerrar sesión", switchAccount:"Cambiar cuenta", login:"Iniciar sesión", manual:"Operación manual", autoBots:"Bots automáticos", freeBots:"Bots gratuitos", dbots:"Bot Editor", analysis:"Análisis", entryPoints:"Puntos de entrada", openMenu:"Abrir menú de cuenta", closeMenu:"Cerrar menú de cuenta", lightTheme:"Cambiar al tema claro", darkTheme:"Cambiar al tema oscuro", partialTranslation:"La navegación y los controles de cuenta están traducidos. Los detalles de operaciones y riesgos permanecen en inglés."},
+  fr: {dashboard:"Tableau de bord", quickActions:"Actions rapides", accountControls:"Commandes du compte", theme:"Thème", language:"Langue", logout:"Se déconnecter", switchAccount:"Changer de compte", login:"Se connecter", manual:"Trading manuel", autoBots:"Bots automatiques", freeBots:"Bots gratuits", dbots:"Bot Editor", analysis:"Analyse", entryPoints:"Points d’entrée", openMenu:"Ouvrir le menu du compte", closeMenu:"Fermer le menu du compte", lightTheme:"Passer au thème clair", darkTheme:"Passer au thème sombre", partialTranslation:"La navigation et les commandes du compte sont traduites. Les détails des opérations et des risques restent en anglais."},
+  sw: {dashboard:"Dashibodi", quickActions:"Vitendo vya haraka", accountControls:"Mipangilio ya akaunti", theme:"Mandhari", language:"Lugha", logout:"Ondoka", switchAccount:"Badili akaunti", login:"Ingia", manual:"Biashara ya mikono", autoBots:"Boti za kiotomatiki", freeBots:"Boti za bure", dbots:"Bot Editor", analysis:"Uchanganuzi", entryPoints:"Sehemu za kuingia", openMenu:"Fungua menyu ya akaunti", closeMenu:"Funga menyu ya akaunti", lightTheme:"Badili hadi mandhari nyepesi", darkTheme:"Badili hadi mandhari nyeusi", partialTranslation:"Uelekezaji na mipangilio ya akaunti imetafsiriwa. Maelezo ya biashara na hatari yamesalia kwa Kiingereza."}
 };
 let currentLanguage = "en";
 function languageText(key) { return LANGUAGE_TEXT[currentLanguage][key] || LANGUAGE_TEXT.en[key] || key; }
@@ -5086,6 +5177,7 @@ function renderAuth() {
   if (!loggedIn) setUserMenuOpen(false);
   $("#btnLogin").classList.toggle("hidden", loggedIn);
   $("#btnLogout").classList.toggle("hidden", !loggedIn);
+  $("#btnSwitchAccount").classList.toggle("hidden", !loggedIn);
   if (returnFocus) $("#btnLogin").focus();
   // Keep the account identifier for safety checks and confirmations, but do not
   // show it beside the login controls. The badge identifies demo vs real.
@@ -5115,7 +5207,7 @@ function renderAuth() {
      raised for a problem, or once for a real account (money at stake). */
   if (!loggedIn) { if (!state.loginFailed) setBanner(null); }
   else if (state.accountType === "real" && state.authMode !== "oauth-real-ack") {
-    setBanner("warn", "<b>Real account in use.</b> Orders placed here spend real money.");
+    setBanner("warn", "<b>Real account in use.</b> Orders placed here spend real money. Manual trade buttons buy immediately.");
   } else setBanner(null);
 }
 
@@ -5276,6 +5368,13 @@ function switchTab(name) {
     t.tabIndex = active ? 0 : -1;
   });
   $$(".tabpane").forEach(p => p.classList.toggle("active", p.id === "pane-" + name));
+  const selectedTab = document.querySelector('.tab[data-tab="' + name + '"]');
+  const navRow = document.querySelector(".tabbar-inner");
+  if (selectedTab && navRow) {
+    const item = selectedTab.getBoundingClientRect(), row = navRow.getBoundingClientRect();
+    if (item.left < row.left) navRow.scrollLeft += item.left - row.left;
+    else if (item.right > row.right) navRow.scrollLeft += item.right - row.right;
+  }
   if (name === "analysis") {
     ensureAnalysisData();
     renderAnalysis();
@@ -5306,12 +5405,7 @@ document.querySelectorAll("[data-quick-tab]").forEach(button => {
 });
 const primaryTabs = $$(".tab");
 const tabList = document.querySelector(".tabbar-inner");
-if (tabList && window.matchMedia) {
-  const verticalTabs = window.matchMedia("(max-width:860px)");
-  const updateOrientation = () => tabList.setAttribute("aria-orientation", verticalTabs.matches ? "vertical" : "horizontal");
-  updateOrientation();
-  if (verticalTabs.addEventListener) verticalTabs.addEventListener("change", updateOrientation);
-}
+if (tabList) tabList.setAttribute("aria-orientation", "horizontal");
 primaryTabs.forEach(t => {
   const name = t.dataset.tab, pane = $id("pane-" + name);
   t.id = "tab-" + name;
@@ -6244,6 +6338,7 @@ function updateBuyState() {
   };
 
   if (!loggedIn) { setPair(true, "Log in to trade — each button buys the contract it shows."); return; }
+  if (state.accountSwitching) { setPair(true, "Account switch in progress. Trading is paused."); return; }
   if (!marketIsTradable(state.market)) { setPair(true, "This market is closed or unavailable. Choose an open market."); return; }
   if (state.orderUncertain) { setPair(true, "Order status unknown. Check Deriv positions and history before reloading."); return; }
   if (buyInFlight) { setPair(true, "Waiting for the current order."); return; }
@@ -6543,6 +6638,7 @@ function uncertainBuyError(err) {
 
 async function instantBuy(direction) {
   if (buyInFlight) return;
+  if (state.accountSwitching) { toast("Account switch in progress", "Wait for the account switch to finish before trading.", "warn"); return; }
   if (state.orderUncertain) { toast("Order status unknown", "Check Deriv positions and history before reloading.", "warn"); return; }
   if (!state.auth || !state.token) { toast("Login required", "Log in with Deriv before buying.", "warn"); return; }
   if (!marketIsTradable(state.market)) { toast("Market unavailable", "Choose an open market before buying.", "warn"); return; }
@@ -6662,31 +6758,38 @@ if (altBtn) altBtn.addEventListener("click", () => instantBuy("down"));
    14. TAB 1 — OPEN CONTRACT
    --------------------------------------------------------------------------- */
 function subscribeOpenContract(contractId, contractType) {
-  socket.forget("poc");
-  state.openContract = null;
+  const id = String(contractId), key = "poc:" + id;
+  state.manualContracts.set(id, { contract_id: contractId, contract_type: contractType });
+  state.manualDisplayId = id;
   const handle = msg => {
-    if (!msg || !msg.proposal_open_contract || String(msg.proposal_open_contract.contract_id) !== String(contractId)) return;
+    if (!state.manualContracts.has(id) || !msg || !msg.proposal_open_contract || String(msg.proposal_open_contract.contract_id) !== id) return;
     const c = Object.assign({}, msg.proposal_open_contract);
     if (!c.contract_type && contractType) c.contract_type = contractType;
+    state.manualContracts.set(id, c);
     if (!c.is_sold || !hasSettlementProfit(c)) {
-      state.openContract = c;
-      renderOpenContract();
+      if (state.manualDisplayId === id) { state.openContract = c; renderOpenContract(); }
     }
     if (c.is_sold) {
       if (!hasSettlementProfit(c)) {
         setBanner("warn", "<b>Settlement incomplete.</b> Profit was not provided. Check Deriv positions and history.");
         return;
       }
-      // Settled: record it, stop the stream, refresh the balance.
       finishContract(c);
-      socket.forget("poc");
-      state.openContract = null;
-      renderOpenContract();
+      state.manualContracts.delete(id);
+      socket.forget(key);
+      if (state.manualDisplayId === id) {
+        const remaining = Array.from(state.manualContracts.entries()).pop();
+        state.manualDisplayId = remaining ? remaining[0] : null;
+        if (state.openContract && String(state.openContract.contract_id) === id) {
+          state.openContract = remaining && (remaining[1].is_sold != null || remaining[1].status) ? remaining[1] : null;
+          renderOpenContract();
+        }
+      }
     }
   };
-  // onData = later subscription frames, onOpen = the first response.
-  socket.stream("poc", { proposal_open_contract: 1, contract_id: contractId }, handle, handle)
-    .catch(err => toast("Open contract", apiMessage(err), "err"));
+  // Keep every locally purchased contract independently watched until settlement.
+  socket.stream(key, { proposal_open_contract: 1, contract_id: contractId }, handle, handle)
+    .catch(err => toast("Open contract", apiMessage(err) + " Check Deriv positions before switching accounts.", "err"));
 }
 
 /* Options API contracts carry underlying_symbol (legacy used underlying/symbol)
@@ -6807,6 +6910,7 @@ function renderOpenContract() {
    15. TAB 1 — RECENT TRADES (profit_table + this session's live results)
    --------------------------------------------------------------------------- */
 let tradesLoading = false;
+let tradesRequestSeq = 0;
 let settlementHistoryTimer = null;
 function refreshSettlementHistory() {
   // Session results are already rendered locally. Batch history requests during
@@ -6822,6 +6926,8 @@ async function loadProfitTable() {
   if (!state.auth || !state.token) { renderTrades(); return; }
   if (tradesLoading) return;
   tradesLoading = true;
+  const seq = ++tradesRequestSeq, account = state.auth.loginid, token = state.token, generation = socket.generation;
+  const current = () => seq === tradesRequestSeq && state.auth && state.auth.loginid === account && state.token === token && socket.generation === generation;
   try {
     // profit_table needs an explicit range (max 3 months per request).
     const end = Math.floor(Date.now() / 1000);
@@ -6830,6 +6936,7 @@ async function loadProfitTable() {
       profit_table: 1, description: 1, limit: 25,
       date_from: start, date_to: end, sort: "DESC"
     }, 20000, "profit_table");
+    if (!current()) return;
     state.ptCursor = resp.profit_table && resp.profit_table.next_cursor;
     state.ptRange = { start, end };
     const rows = (resp.profit_table && resp.profit_table.transactions) || [];
@@ -6846,17 +6953,20 @@ async function loadProfitTable() {
     renderTrades();
   } catch (err) {
     // profit_table can fail on accounts with no history or a token without read scope.
+    if (!current()) return;
     const note = $("#ptNote");
     if (note) { note.classList.remove("hidden"); note.textContent = "profit_table: " + apiMessage(err); }
     renderTrades();
   } finally {
-    tradesLoading = false;
+    if (seq === tradesRequestSeq) tradesLoading = false;
   }
 }
 
 /** Next page of older transactions, using the cursor Deriv returned. */
 async function loadMoreTrades() {
   if (!state.auth || !state.ptCursor) return;
+  const account = state.auth.loginid, token = state.token, generation = socket.generation;
+  const current = () => state.auth && state.auth.loginid === account && state.token === token && socket.generation === generation;
   const btn = $("#btnMoreTrades");
   if (btn) { btn.disabled = true; btn.textContent = "Loading…"; }
   try {
@@ -6865,6 +6975,7 @@ async function loadMoreTrades() {
       profit_table: 1, description: 1, limit: 25, date_from: range.start, date_to: range.end,
       sort: "DESC", cursor: state.ptCursor
     }, 20000, "profit_table page");
+    if (!current()) return;
     state.ptCursor = resp.profit_table && resp.profit_table.next_cursor;
     const rows = (resp.profit_table && resp.profit_table.transactions) || [];
     rows.forEach(r => state.trades.push({
@@ -6879,7 +6990,7 @@ async function loadMoreTrades() {
     }));
     renderTrades();
   } catch (err) {
-    toast("profit_table", apiMessage(err), "err");
+    if (current()) toast("profit_table", apiMessage(err), "err");
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = "Load older"; btn.classList.toggle("hidden", !state.ptCursor); }
   }
@@ -7428,6 +7539,7 @@ function renderSignalCards() {
  */
 async function quickTrade(s, btn) {
   if (buyInFlight) return;
+  if (state.accountSwitching) { toast("Account switch in progress", "Wait for the account switch to finish before trading.", "warn"); return; }
   if (state.orderUncertain) { toast("Order status unknown", "Check Deriv positions and history before reloading.", "warn"); return; }
   if (!state.auth || !state.token) { toast("Login required", "Log in to Deriv before trading.", "warn"); return; }
   if (!marketIsTradable(state.market)) { toast("Market unavailable", "Choose an open market before trading.", "warn"); return; }
@@ -7440,7 +7552,8 @@ async function quickTrade(s, btn) {
   const market = state.market, account = state.auth.loginid, token = state.token, generation = socket.generation, availabilityRevision = marketAvailabilityRevision;
   const isVirtual = state.auth.is_virtual, accountType = state.accountType;
   const contextValid = () => !!state.auth && state.auth.loginid === account && state.token === token &&
-    state.market === market && socket.generation === generation && socket.status === "open" && !state.orderUncertain && marketIsTradable(market) && availabilityRevision === marketAvailabilityRevision;
+    state.market === market && state.accountType === accountType && state.auth.is_virtual === isVirtual && state.currency === req.currency &&
+    socket.generation === generation && socket.status === "open" && !state.orderUncertain && !state.accountSwitching && marketIsTradable(market) && availabilityRevision === marketAvailabilityRevision;
   const req = {
     proposal: 1, amount: stake.toFixed(2), basis: "stake",
     contract_type: def.type, currency: state.currency || "USD",
@@ -7456,16 +7569,18 @@ async function quickTrade(s, btn) {
     const p = presp.proposal;
     if (!isUsableProposal(p)) throw { message: "No usable quote returned." };
     if (!contextValid()) throw { message: "Account, market or connection changed. Request a new quote." };
+    if (Number(p.ask_price) > stake) throw { message: "The quote exceeds the requested stake. Request a new quote." };
     const ok = await confirmDialog(
       "Quick trade — " + def.label,
       "Market <b>" + esc(MARKETS[market].name) + "</b><br>" +
-      "Stake <b>" + esc(money(stake)) + "</b> · payout <b>" + esc(money(p.payout)) + "</b> · 1 tick<br>" +
+      "Price <b>" + esc(money(Number(p.ask_price))) + "</b> · payout <b>" + esc(money(p.payout)) + "</b> · 1 tick<br>" +
       "Account <b>" + esc(account) + "</b> (" + (isVirtual ? "demo" : "<span style='color:#fca5a5;font-weight:700'>REAL MONEY</span>") + ")",
       accountType === "real" ? "Buy with real money" : "Buy now",
       accountType === "real"
     );
     if (!ok) return;
     if (!contextValid()) throw { message: "Account, market or connection changed. Request a new quote." };
+    if (state.balance != null && Number(p.ask_price) > num(state.balance)) throw { message: "Balance is too low for this quote." };
     let bresp;
     try { bresp = await socket.request({ buy: p.id, price: Number(p.ask_price) }, 25000, "quick buy"); }
     catch (err) { if (uncertainBuyError(err)) markOrderUncertain(); throw err; }
@@ -7516,6 +7631,7 @@ function botKindForContract(type) {
 
 let signalBotStarting = false;
 async function runSignalBot(s, btn) {
+  if (state.accountSwitching) { toast("Account switch in progress", "Wait for the account switch to finish before running a bot.", "warn"); return; }
   if (signalBotStarting || DBots.starting) return;
   if (!state.auth || !state.token) { toast("Login required", "Log in to Deriv before running a bot.", "warn"); return; }
   const buffer = Markets.buf(state.market);
@@ -7798,7 +7914,7 @@ function renderStrategyParams() {
           '<option value="continuation">ride the streak</option>' +
         "</select></label>" +
       "</div>";
-    $("#stratNote").innerHTML = "Waits until <b>N</b> ticks in a row close above (or below) the trigger barrier, then trades your contract. “Fade” bets the run ends, “ride” bets it continues. Past streaks do not guarantee the next result.";
+    $("#stratNote").innerHTML = "Waits until <b>N</b> ticks in a row close above (or below) the trigger barrier, then trades your contract. For Over/Under, “fade” selects the opposite direction and “ride” selects the streak direction, regardless of which of the two is selected. Past streaks do not guarantee the next result.";
   } else if (strategy === "frequency") {
     host.innerHTML =
       '<div class="grid g-2">' +
@@ -7829,7 +7945,7 @@ function renderStrategyParams() {
         "</select></label>" +
         botBarrierField(4) +
       "</div>";
-    $("#stratNote").innerHTML = "Compares the even and odd share of the window. With “underdog” the bot buys <b>Even</b> when odd dominates (and vice versa). Make sure the bot contract makes sense — a mismatch is logged and skipped.";
+    $("#stratNote").innerHTML = "Compares the even and odd share of the window. With “underdog” the bot buys <b>Even</b> when odd dominates (and vice versa). Select an Even or Odd contract; the bot chooses the side from the imbalance.";
   } else {
     host.innerHTML =
       '<div class="grid g-2">' +
@@ -7838,7 +7954,7 @@ function renderStrategyParams() {
         '<label class="field"><span class="lbl">Losing ticks before entry</span><input type="number" id="spN" value="2" min="1" max="10" step="1" /></label>' +
         botBarrierField(4) +
       "</div>";
-    $("#stratNote").innerHTML = "After <b>N</b> consecutive ticks that would have lost your chosen contract, the bot enters. Each loss multiplies the next stake by the multiplier until it wins or the step limit is reached, then it resets. Martingale grows stake sizes fast — the ladder stop is the only brake.";
+    $("#stratNote").innerHTML = "After <b>N</b> consecutive ticks that would have lost your chosen contract, the bot enters. Each settled loss multiplies the next stake; a win resets it, and exceeding the step limit stops the bot. Martingale grows stake sizes fast. Profit and loss limits are checked after settlement and may be exceeded.";
   }
   if (!isDigit && strategy !== "martingale" && strategy !== "auto_scan") {
     $("#stratNote").innerHTML += ' <span class="warnc">Rise/Fall does not use digits — choose a digit contract for digit rules.</span>';
@@ -7859,9 +7975,16 @@ function validateBotSettings() {
   const stake = num(stakeEl ? stakeEl.value : 1, 0);
   let problem = "";
   if (!state.auth) problem = "Log in to Deriv to run a bot.";
+  if (state.accountSwitching) problem = "Account switch in progress. Trading is paused.";
   if (stake < 0.35) problem = "Stake must be at least 0.35.";
   if ($("#botStrategy").value === "auto_scan" && (num($("#botSL").value) <= 0 || num($("#botTP").value) <= 0)) problem = "Auto scan requires a positive stop loss and take profit.";
   if (state.balance != null && stake > num(state.balance)) problem = "Stake is above your balance.";
+  const strategy = $("#botStrategy").value, contract = $("#botContract").value;
+  if (strategy === "streak" && !["DIGITOVER", "DIGITUNDER"].includes(contract)) problem = "Digit streak requires an Over or Under contract for fade/ride direction.";
+  if (strategy === "evenodd" && !["DIGITEVEN", "DIGITODD"].includes(contract)) problem = "Even/Odd imbalance requires an Even or Odd contract.";
+  if (strategy === "martingale" && !DIGIT_CONTRACTS.includes(contract)) problem = "Martingale losing-tick entry requires a digit contract.";
+  const hint = $id("botSettingsProblem");
+  if (hint) hint.textContent = problem;
   startBtn.disabled = !!problem || state.bot.running;
   const btnStop = $("#btnBotStop");
   if (btnStop) btnStop.disabled = !state.bot.running;
@@ -7922,7 +8045,7 @@ function botConfig() {
 
 /* ---- start / stop ---- */
 $("#btnBotStart").addEventListener("click", async () => {
-  if (state.bot.running || state.bot.starting) return;
+  if (state.accountSwitching || state.bot.running || state.bot.starting) return;
   if (state.orderUncertain || state.bot.tradeInFlight || state.bot.pendingContract != null || state.bot.uncertainOrder) {
     toast("Order still being checked", "Check your Deriv positions before restarting the bot.", "warn"); return;
   }
@@ -8002,13 +8125,16 @@ $("#btnBotStart").addEventListener("click", async () => {
     (DIGIT_CONTRACTS.indexOf(cfg.contract) >= 0 ? " barrier " + cfg.barrier : "") + " · stake " + money(cfg.stake) +
     (cfg.continuous ? " · CONTINUOUS — repeats on the next available tick after the first entry" : " · signal mode"));
 
+  const startedRunId = b.runId;
   try {
     await Markets.ensure(cfg.market);
+    if (!b.running || b.runId !== startedRunId) return;
     pushLog("sys", "Streaming " + MARKETS[cfg.market].name + " ticks. Waiting for a setup…");
     if (cfg.market !== state.market) {
       pushLog("sys", "Note: the bot is trading " + MARKETS[cfg.market].name + " while the chart shows " + MARKETS[state.market].name + ".");
     }
   } catch (err) {
+    if (!b.running || b.runId !== startedRunId) return;
     pushLog("err", "Could not subscribe to " + MARKETS[cfg.market].name + ": " + apiMessage(err));
     stopBot("No market data — stopped.");
   }
@@ -8078,10 +8204,9 @@ function botEvaluate(cfg, digits) {
     const run = runWhile(digits, pred);
     if (run >= cfg.n) {
       let contract = cfg.contract, barrier = cfg.barrier;
-      if (cfg.action === "reversal") {
-        // Flip Over <-> Under when fading.
-        if (cfg.contract === "DIGITOVER") contract = "DIGITUNDER";
-        else if (cfg.contract === "DIGITUNDER") contract = "DIGITOVER";
+      if (["DIGITOVER", "DIGITUNDER"].includes(cfg.contract)) {
+        const tradeAbove = cfg.action === "continuation" ? cfg.mode === "above" : cfg.mode !== "above";
+        contract = tradeAbove ? "DIGITOVER" : "DIGITUNDER";
       }
       return { fire: true, reason: run + "× digits " + cfg.mode + " " + cfg.triggerBarrier + " — " + (cfg.action === "reversal" ? "fade" : "continuation"), contract, barrier };
     }
@@ -8546,14 +8671,16 @@ function botOnContractClosed(c) {
    21. LOGIN BUTTONS + BOOT
    --------------------------------------------------------------------------- */
 $("#btnLogin").addEventListener("click", startLogin);
+$("#btnSwitchAccount").addEventListener("click", switchOptionsAccount);
 $("#accountPickDisconnect").addEventListener("click", disconnectFromAccountPicker);
 /* API-token login is intentionally retired: OAuth PKCE is the only way in, so
    there is no second credential path to explain or support. */
 /* The API-token dialog is gone: OAuth PKCE is the only login path. */
 $("#btnLogout").addEventListener("click", async () => {
+  if (state.accountSwitching) return;
   if (state.bot.running || DBots.running) {
     const ok = await confirmDialog("Stop the bot?", "A bot is running. Logging out stops it first.", "Stop and log out", true);
-    if (!ok) return;
+    if (!ok || state.accountSwitching) return;
   }
   logout();
 });
@@ -8996,7 +9123,7 @@ const DBots = {
       if (Array.isArray(arr)) {
         this.library = arr.filter(b => b && b.id && b.xml).map(b => ({
           id: String(b.id), name: String(b.name || "bot.xml"), xml: String(b.xml),
-          addedAt: num(b.addedAt), signalBotKind: b.signalBotKind || undefined, signalVersion: num(b.signalVersion)
+          addedAt: num(b.addedAt), galleryKind: b.galleryKind || undefined, signalBotKind: b.signalBotKind || undefined, signalVersion: num(b.signalVersion)
         }));
       }
     } catch (_) { /* a corrupt library is not worth a broken page */ }
@@ -9217,7 +9344,10 @@ const DBots = {
     if (contract && BARRIER_CONTRACTS.includes(contract) && finalBarrier == null) {
       issues.push({ level: "warn", text: "A digit contract needs a barrier, but the file carries no prediction value. Defaulting to 3." });
     }
-    if (!before && !during) issues.push({ level: "warn", text: "This bot has no before_purchase logic, so it would never place a trade." });
+    const beforeBlocks = [];
+    if (before && before.statements.BEFORE_PURCHASE_STACK) reachable(before.statements.BEFORE_PURCHASE_STACK, beforeBlocks);
+    if (!beforeBlocks.some(b => b.type === "purchase"))
+      issues.push({ level: "warn", text: "No purchase block in before_purchase. Add purchase logic before running this bot." });
     if (durationUnit !== "t" && durationUnit !== "s") {
       issues.push({ level: "warn", text: "Duration unit “" + durationUnit + "” is passed through as-is; Deriv may reject it." });
     }
@@ -9453,8 +9583,7 @@ const DBots = {
       matches:   ["R_100",   "DIGITDIFF",  "matchesdiffers", 7, 1],
       matchbot:  ["R_100",   "DIGITMATCH", "matchesdiffers", 5, 1],
       risefall:  ["1HZ100V", "CALL",       "callput",     null, 5],
-      /* No analysis: trades on available ticks. Execution parameters live in the
-         variables below so the canvas can edit them. */
+      /* No analysis: trades on available ticks; parameters are editable. */
       direct:    ["1HZ100V", "DIGITOVER",  "overunder",     5, 1],
       blank:     ["R_50",    "DIGITOVER",  "overunder",     3, 1]
     };
@@ -9463,7 +9592,7 @@ const DBots = {
     /* Give the direct bot the rest of its execution parameters as variables in
        the initialization stack. They are declared here (not as literals in the
        trade options) so every one of them is editable from the canvas and
-       survives export. Durations feed the trade-options shadow below. */
+       survives export. Edits also update the trade-option literals used by the runner. */
     if (kind === "direct") {
       const extraVars =
         '<variable id="v_dur">Duration</variable>' +
@@ -9501,7 +9630,7 @@ const DBots = {
     /* Zero-analysis bot: before_purchase contains one purchase block and
        nothing else, so every eligible tick is an entry. No conditions, no indicators,
        no streak counting — the only controls are execution parameters. */
-    if (kind === "direct" || Object.hasOwn(SIGNAL_BOT_NAMES, kind)) {
+    if (kind === "direct" || kind === "risefall" || Object.hasOwn(SIGNAL_BOT_NAMES, kind)) {
       /* No analysis anywhere: before_purchase is a single purchase, and
          after_purchase ends in trade_again so the runner keeps going. Without
          that trailing trade_again the runner stops after the first settlement
@@ -9570,8 +9699,43 @@ const DBots = {
     return true;
   },
 
+  /* Repair only the exact old Icarus lifecycle; leave edited/imported logic intact. */
+  upgradeLegacyRise(rec) {
+    if (!rec || rec.name !== "rise_fall_bot.xml") return false;
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(rec.xml, "application/xml");
+    const oldXml = this.templateLifecycle("sample").replace(
+      /(<block type="purchase"[\s\S]*?<field name="PURCHASE_LIST">)DIGITOVER(<\/field>)/, "$1CALL$2");
+    const old = parser.parseFromString('<xml xmlns="http://www.w3.org/1999/xhtml">' + oldXml + '</xml>', "application/xml");
+    const fresh = parser.parseFromString('<xml xmlns="http://www.w3.org/1999/xhtml">' + this.templateLifecycle("risefall") + '</xml>', "application/xml");
+    if ([doc, old, fresh].some(x => x.getElementsByTagName("parsererror").length)) return false;
+    const types = ["before_purchase", "during_purchase", "after_purchase"];
+    const root = (d, type) => Array.from(d.documentElement.children).find(x => x.localName === "block" && x.getAttribute("type") === type);
+    if (!types.every(type => JSON.stringify(this.blockFromEl(root(doc, type))) === JSON.stringify(this.blockFromEl(root(old, type))))) return false;
+    types.forEach(type => { const block = root(doc, type); if (block) block.remove(); });
+    Array.from(fresh.documentElement.children).forEach(block => doc.documentElement.appendChild(doc.importNode(block, true)));
+    rec.xml = new XMLSerializer().serializeToString(doc);
+    this.save();
+    return true;
+  },
+
   /** Load a quick-strategy template into the library and select it. */
   addTemplate(kind) {
+    if (this.running || this.starting || this.busy || this.pending != null) {
+      toast("Bot busy", "Stop the bot and wait for its order to settle before loading another.", "warn"); return null;
+    }
+    if (!Object.hasOwn(SIGNAL_BOT_NAMES, kind)) {
+      // Keep each gallery bot's own configuration when it is reopened.
+      let existing = this.library.find(b => b.galleryKind === kind);
+      if (!existing && kind === "sample") existing = this.library.find(b => b.id === "dbot_sample_over3");
+      if (!existing && kind === "risefall") existing = this.library.find(b => b.name === "rise_fall_bot.xml");
+      if (existing) {
+        existing.galleryKind = kind;
+        this.save();
+        this.select(existing.id);
+        return existing;
+      }
+    }
     if (Object.hasOwn(SIGNAL_BOT_NAMES, kind)) {
       const existing = this.library.find(b => signalBotKind(b) === kind);
       if (existing) {
@@ -9584,11 +9748,13 @@ const DBots = {
     const names = {
       sample: "over3_1tick_bot.xml", overunder: "digit_over5_bot.xml", evenodd: "digit_even_bot.xml",
       matches: "digit_differs7_bot.xml", matchbot: "digit_matches5_bot.xml",
-      risefall: "rise_fall_bot.xml", blank: "new_strategy.xml"
+      risefall: "rise_fall_bot.xml", direct: "chronos_direct_bot.xml", blank: "new_strategy.xml"
     };
     const rec = this.add(t.xml, names[kind] || "new_strategy.xml");
     if (rec) {
-      if (Object.hasOwn(SIGNAL_BOT_NAMES, kind)) { rec.signalBotKind = kind; rec.signalVersion = 2; this.save(); }
+      rec.galleryKind = kind;
+      if (Object.hasOwn(SIGNAL_BOT_NAMES, kind)) { rec.signalBotKind = kind; rec.signalVersion = 2; }
+      this.save();
       this.resetCanvas();
     }
     return rec;
@@ -9800,8 +9966,8 @@ const DBots = {
         note: "Ticks, 1 to 10, as the trade-options block allows."
       },
       stake: {
-        label: "Stake", kind: "number", value: this.stakeOf(cfg), min: 0.35, step: 0.35,
-        note: "Written to the Stake variable in the initialization stack."
+        label: "Stake", kind: "number", value: this.moneyFor(this.selectedId).stake ?? this.stakeOf(cfg), min: 0.35, step: 0.35,
+        note: "Sets the starting stake in both the bot and Run settings."
       },
       prediction: {
         label: "Prediction", kind: "digit", value: cfg.barrier, disabled: !digit,
@@ -9995,7 +10161,10 @@ const DBots = {
       writeField("purchase", "PURCHASE_LIST", value);
     } else if (field === "stake") {
       const key = Object.keys((this.cfg && this.cfg.vars) || {}).find(k => /^(stake|stakeamount|amount)$/i.test(k)) || "Stake";
-      if (!writeVar(key, value)) return;
+      const stake = Math.max(0.35, num(value, 1));
+      if (!writeVar(key, stake)) return;
+      this.saveMoney({ stake });
+      if ($id("dbotsStake")) $id("dbotsStake").value = String(stake);
     } else if (field === "takeprofit" || field === "stoploss") {
       /* TP / SL live as variables in the initialization stack; create them if
          the file never declared one, so the user can always set them here. */
@@ -10028,6 +10197,9 @@ const DBots = {
         host.appendChild(nf);
       }
       nf.textContent = String(value);
+      // Chronos exposes matching initialization variables; keep them in step
+      // with the trade-option literals actually used by the runner.
+      if (rec.galleryKind === "direct") writeVar(field === "duration" ? "Duration" : "Prediction", value);
     } else {
       const spec = map[field];
       if (!spec) return;
@@ -10165,6 +10337,7 @@ const DBots = {
     const rec = this.library.find(b => b.id === id);
     if (!rec) { this.selectedId = null; this.cfg = null; this.render(); return; }
     this.selectedId = id;
+    this.upgradeLegacyRise(rec);
     try {
       this.cfg = this.parse(rec.xml);
     } catch (err) {
@@ -10197,15 +10370,15 @@ const DBots = {
     const saved = (this.selectedId && this.moneyStore && this.moneyStore[this.selectedId]) || {};
     const setIfFree = (id, savedKey, value, min) => {
       const el = $id(id);
-      if (!el || value == null) return;
-      if (min != null && value < min) return;
+      if (!el) return;
       /* a saved user value always wins over the file's variable */
       if (saved[savedKey] != null) { el.value = String(saved[savedKey]); return; }
-      el.value = String(value);
+      if (value != null && (min == null || value >= min)) el.value = String(value);
     };
-    setIfFree("dbotsStake", "stake", pickVar(["Stake", "StakeAmount", "Amount"]), 0.35);
-    setIfFree("dbotsTP", "tp", pickVar(["TakeProfit", "TP"]), 0);
-    setIfFree("dbotsSL", "sl", pickVar(["StopLoss", "SL"]), 0);
+    setIfFree("dbotsStake", "stake", pickVar(["Stake", "StakeAmount", "Amount"]) ?? 1, 0.35);
+    setIfFree("dbotsTP", "tp", pickVar(["TakeProfit", "TP"]) ?? 5, 0);
+    setIfFree("dbotsSL", "sl", pickVar(["StopLoss", "SL"]) ?? 10, 0);
+    setIfFree("dbotsCooldown", "cooldown", 0, 0);
   },
 
   remove(id) {
@@ -10469,6 +10642,7 @@ const DBots = {
 
   async start(options) {
     options = options || {};
+    if (state.accountSwitching) { toast("Account switch in progress", "Wait for the account switch to finish before running a bot.", "warn"); return; }
     const rec = this.selected();
     if (!rec) { toast("No bot", "Import a Deriv Bot XML file first.", "warn"); return; }
     if (signalBotKind(rec) && !options.signal) {
@@ -10484,6 +10658,13 @@ const DBots = {
     try { cfg = this.parse(rec.xml); } catch (err) { toast("XML rejected", (err && err.message) || "Could not parse this bot.", "err"); return; }
     if (cfg.blocking.length) {
       toast("Unsupported blocks", "This bot uses " + cfg.blocking.join(", ") + " — the runner will not guess.", "warn");
+      return;
+    }
+    const beforeBlocks = [];
+    if (cfg.trees.before && cfg.trees.before.statements.BEFORE_PURCHASE_STACK)
+      this.walk(cfg.trees.before.statements.BEFORE_PURCHASE_STACK, b => beforeBlocks.push(b));
+    if (!beforeBlocks.some(b => b.type === "purchase")) {
+      toast("No purchase logic", "Add a purchase block to Before purchase before running this bot.", "warn");
       return;
     }
     if (!cfg.market) { toast("Market unsupported", cfg.symbol ? ("“" + cfg.symbol + "” is not streamed by this terminal.") : "The bot has no market.", "warn"); return; }
@@ -10555,9 +10736,13 @@ const DBots = {
         (DIGIT_CONTRACTS.indexOf(this.purchaseContract) >= 0 ? " barrier " + cfg.barrier : "") +
         " · stake " + money(stake) + " · TP " + (tp ? money(tp) : "none") + " · SL " + (sl ? money(sl) : "none") +
         (martingale ? " · martingale ×" + mult + " max " + maxSteps : ""));
+      const startedRunId = this.runId;
       Markets.ensure(cfg.market).then(() => {
-        this.log("sys", "Streaming " + MARKETS[cfg.market].name + " ticks. Waiting for an entry…");
+        if (!this.running || this.runId !== startedRunId) return;
+        const immediate = options.signal || (cfg.trees.before && cfg.trees.before.statements.BEFORE_PURCHASE_STACK && cfg.trees.before.statements.BEFORE_PURCHASE_STACK.type === "purchase");
+        this.log("sys", "Streaming " + MARKETS[cfg.market].name + " ticks. " + (immediate ? "Trading on available ticks." : "Waiting for the bot's entry condition…"));
       }).catch(err => {
+        if (!this.running || this.runId !== startedRunId) return;
         this.log("err", "Could not subscribe to " + MARKETS[cfg.market].name + ": " + apiMessage(err));
         this.stop("No market data.");
       });
@@ -10907,10 +11092,12 @@ const DBots = {
             const editable = /^(stake|stakeamount|amount)$/.test(kLow) ? "stake"
               : /^(takeprofit|tp)$/.test(kLow) ? "takeprofit"
               : /^(stoploss|sl)$/.test(kLow) ? "stoploss"
+              : this.selected() && this.selected().galleryKind === "direct" && kLow === "duration" ? "duration"
+              : this.selected() && this.selected().galleryKind === "direct" && kLow === "prediction" ? "prediction"
               : "";
             return '<div class="blk-row"><span class="blk-l">' + esc(k) + "</span>" +
               (editable
-                ? '<button class="blk-v" data-edit="' + editable + '" type="button">' + esc(cfg.vars[k]) + "</button>"
+                ? '<button class="blk-v" data-edit="' + editable + '" type="button">' + esc(editable === "stake" ? (mo.stake ?? cfg.vars[k]) : editable === "takeprofit" ? mo.tp : mo.sl) + "</button>"
                 : '<span class="blk-v">' + esc(cfg.vars[k]) + "</span>") +
               "</div>";
           }).join("")
@@ -10920,7 +11107,7 @@ const DBots = {
     /* 3. submarket / trade options */
     setTxt("blkDuration", cfg.duration + (cfg.durationUnit === "t" ? " tick" + (cfg.duration === 1 ? "" : "s") : " " + cfg.durationUnit), false);
     const stakeVar = Object.keys(cfg.vars || {}).find(k => /^(stake|stakeamount|amount)$/i.test(k));
-    setTxt("blkStake", stakeVar ? stakeVar + " = " + cfg.vars[stakeVar] : "from the run panel", false);
+    setTxt("blkStake", stakeVar ? stakeVar + " = " + (mo.stake ?? cfg.vars[stakeVar]) : "from the run panel", false);
     setTxt("blkPrediction", BARRIER_CONTRACTS.includes(cfg.contract) ? String(cfg.barrier) : "not used", BARRIER_CONTRACTS.includes(cfg.contract));
     const sub = $id("blkSubLabel");
     if (sub) sub.textContent = MARKETS[cfg.market] ? marketGroupName(MARKETS[cfg.market].market) : "market";
@@ -11478,6 +11665,7 @@ const DBots = {
         /* keep the canvas money block in step */
         if (this.renderSummary) this.renderSummary();
         if (this.renderBlocks) this.renderBlocks();
+        if (this.renderCanvas) this.renderCanvas();
       };
       el.addEventListener("change", commit);
       el.addEventListener("blur", commit);
@@ -11629,11 +11817,11 @@ const FREE_BOTS = [
   { kind: "matchbot",  glyph: "◉", name: "Narcissus",  epithet: "The One Who Saw Himself",
     desc: "Signal-driven Matches executor. The entry supplies the prediction digit." },
   { kind: "risefall",  glyph: "↗", name: "Icarus",     epithet: "The Ascent",
-    desc: "Rise on Volatility 100 (1s), 5 ticks. Pure ascent — the bot that always climbs toward the next tick." },
+    desc: "Buys Rise on Volatility 100 (1s), for 5 ticks, on each available tick until stopped or a risk limit is reached." },
   { kind: "direct",    glyph: "▶", name: "Chronos",    epithet: "The Devourer of Ticks",
     desc: "No analysis at all: buys Digit Over 5 on the next available ticks until stopped. Every execution parameter is an editable variable." },
   { kind: "blank",     glyph: "＋", name: "Tabula Rasa", epithet: "The Empty Tablet",
-    desc: "Trade parameters only, no purchase logic. A blank bot to shape into whatever you want." }
+    desc: "Trade parameters only, no purchase logic. Add purchase blocks before running this blank bot." }
 ];
 
 function freeBotSummary(kind) {

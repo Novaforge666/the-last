@@ -2332,6 +2332,12 @@ body.bb-open #toasts{bottom:auto;top:10px}
 @media (max-width:980px){
   .cols.manual,.cols.bot,.cols.analysis{grid-template-columns:minmax(0,1fr)}
 }
+/* Analysis is one continuous scroll surface, not independently trapped columns
+   or vertical tables. On phones, the existing page scroll remains in charge. */
+.tabpane#pane-analysis{overflow-y:auto;overscroll-behavior:auto;-webkit-overflow-scrolling:touch}
+.tabpane#pane-analysis .cols{flex:0 0 auto;align-items:start}
+.tabpane#pane-analysis .cols > .stack-12{overflow:visible;overscroll-behavior:auto}
+.tabpane#pane-analysis .tbl-scroll{max-height:none!important;overflow-y:hidden!important}
 </style>
 
 <!-- =============================  TOP BAR  ============================= -->
@@ -4868,24 +4874,28 @@ function noteProposalRateLimit() {
   if (now - proposalRateLast > 300000) proposalRateStrikes = 0;
   proposalRateLast = now;
   proposalRateStrikes = Math.min(proposalRateStrikes + 1, 4);
-  const delay = Math.min(120000, 15000 * Math.pow(2, proposalRateStrikes - 1));
+  const delay = Math.min(120000, 30000 * Math.pow(2, proposalRateStrikes - 1));
   proposalBackoffUntil = Math.max(proposalBackoffUntil, now + delay);
   return delay;
 }
 function proposalBackoffRemaining() { return Math.max(0, proposalBackoffUntil - Date.now()); }
-async function requestBotProposal(req, label) {
-  try { return await socket.request(req, 20000, label); }
+function proposalPauseError() {
+  return { code: "PROPOSAL_RATE_LIMIT", message: "Deriv limited proposals. Pricing is paused for about " + Math.ceil(proposalBackoffRemaining() / 1000) + " seconds." };
+}
+async function requestManagedProposal(req, label, timeout = 20000) {
+  if (proposalBackoffRemaining()) throw proposalPauseError();
+  try { return await socket.request(req, timeout, label); }
   catch (err) {
     if (isProposalRateLimit(err)) {
-      const delay = noteProposalRateLimit();
-      throw { code: "PROPOSAL_RATE_LIMIT", message: "Deriv limited proposals. Pausing new entries for " + Math.ceil(delay / 1000) + " seconds." };
+      noteProposalRateLimit();
+      throw proposalPauseError();
     }
     throw err;
   }
 }
-function isBotProposalBackoff(err) { return !!err && err.code === "PROPOSAL_RATE_LIMIT"; }
+function isProposalBackoff(err) { return !!err && err.code === "PROPOSAL_RATE_LIMIT"; }
 function botProposalWarning(err, logger) {
-  if (!isBotProposalBackoff(err)) return false;
+  if (!isProposalBackoff(err)) return false;
   logger("warn", apiMessage(err) + " The bot will resume after the pause; no buy was sent.");
   return true;
 }
@@ -5103,7 +5113,7 @@ socket.on("status", ({ status, detail }) => {
 socket.on("error", e => {
   if (!e || !e.message) return;
   if (e.label === "ping") return;
-  if ((e.label === "bot proposal" || e.label === "dbot proposal" || e.label === "proposal") && isProposalRateLimit(e)) return; // handled by the requesting feature
+  if ((e.label === "bot proposal" || e.label === "dbot proposal" || e.label === "proposal" || e.label === "quick proposal") && isProposalRateLimit(e)) return; // handled by the requesting feature
   // Avoid a toast storm on a dead socket: report once per 12 s.
   const now = Date.now();
   if (now - (socket._lastErrToast || 0) < 12000) return;
@@ -5130,8 +5140,10 @@ Markets.onChange((sym, tick, buf) => {
   if (tick) {
     state.prevTick = buf.ticks[buf.ticks.length - 2] || null;
     state.lastTick = tick;
-    ticketDirty = true;
-    scheduleProposal();
+    if (state.tab === "manual" && !ticketPreviewPaused()) {
+      ticketDirty = true;
+      scheduleProposal();
+    }
   }
   if (marketPaintPending) return;
   marketPaintPending = true;
@@ -5699,14 +5711,8 @@ function renderTickPanel(sym) {
   renderDigitHeat();
   renderMiniAnalysis();
   renderReadout();
-
-  /* A tick IS the pricing event for every contract this terminal trades, so a
-     new tick means the ticket is quoting yesterday's price. Re-quote now.
-     Only the market the ticket is priced against triggers this. */
-  if (state.auth && sym === state.market) {
-    ticketDirty = true;
-    scheduleProposal(true);
-  }
+  // Keep the age of the last displayed quote honest without requesting one.
+  if (state.tab === "manual") renderProposal();
 }
 
 /* The strip under the chart: one cell per digit with its share of the window.
@@ -5945,15 +5951,17 @@ function ticketRequestFor(contractType) {
   return req;
 }
 
-/* Ticket previews are batched at most once per five seconds on live ticks,
-   and paused while a bot is active. Buys still request a matching quote when
-   needed; previews never reserve or reuse a bot's quote. */
+/* Keep automatic previews conservative: they share Deriv's proposal budget
+   with manual trades and bots. User edits are coalesced too, while explicit
+   buys can still request a quote. A rate-limited proposal pauses all paths. */
 let ticketDirty = false;
 
 function scheduleProposal(immediate) {
   if (!state.auth) { renderProposal(true); return; }
+  // A pending delayed refresh must not be postponed by every incoming tick.
+  if (!immediate && proposalDebounce) return;
   clearTimeout(proposalDebounce);
-  proposalDebounce = setTimeout(() => refreshProposal(!!immediate), immediate ? 0 : 60);
+  proposalDebounce = setTimeout(() => { proposalDebounce = null; refreshProposal(!!immediate); }, immediate ? 0 : 60);
 }
 
 /* Coalesce bursts: a tick can arrive while a quote for the previous tick is
@@ -5971,10 +5979,11 @@ async function refreshProposal(force) {
   if (!state.auth || !marketIsTradable(state.market)) { renderProposal(true); return; }
   if (ticketPreviewPaused()) { ticketDirty = true; return; }
   if (proposalBusy) { proposalQueued = true; proposalQueuedForce = proposalQueuedForce || !!force; return; }
-  const wait = proposalBackoffRemaining() || (!force && ticketPreviewAt ? Math.max(0, 5000 - (Date.now() - ticketPreviewAt)) : 0);
+  const previewInterval = force ? 3000 : 30000;
+  const wait = Math.max(proposalBackoffRemaining(), ticketPreviewAt ? Math.max(0, previewInterval - (Date.now() - ticketPreviewAt)) : 0);
   if (wait) {
     ticketDirty = true; clearTimeout(proposalDebounce);
-    proposalDebounce = setTimeout(() => refreshProposal(), wait + 10);
+    proposalDebounce = setTimeout(() => { proposalDebounce = null; refreshProposal(!!force); }, wait + 10);
     return;
   }
   if (!force && !ticketDirty && state.proposalAt) {
@@ -6029,7 +6038,7 @@ async function refreshProposal(force) {
       ticketDirty = true;
       renderProposal(true, "Deriv limited proposals. Preview paused for " + Math.ceil(delay / 1000) + " seconds.");
       clearTimeout(proposalDebounce);
-      proposalDebounce = setTimeout(() => refreshProposal(), delay + 10);
+      proposalDebounce = setTimeout(() => { proposalDebounce = null; refreshProposal(); }, delay + 10);
     } else renderProposal(true, apiMessage(err));
   } finally {
     proposalBusy = false;
@@ -6092,9 +6101,10 @@ function renderProposal(errorOnly, errMsg) {
   if (errMsg || (!p && !alt)) {
     $id("ovPayout").textContent = "—"; $id("unPayout").textContent = "—";
     ratio(null, $id("ovPct")); ratio(null, $id("unPct"));
-    $id("pvSub").textContent = errMsg || "Waiting for a live quote…";
+    const paused = proposalBackoffRemaining();
+    $id("pvSub").textContent = errMsg || (paused ? "Deriv limited proposals. Pricing paused for about " + Math.ceil(paused / 1000) + " seconds." : "Waiting for a live quote…");
     $id("pvAsk").textContent = "—"; $id("pvSpot").textContent = "—"; $id("pvProfit").textContent = "—";
-    $id("pvAge").textContent = errMsg ? "error" : "";
+    $id("pvAge").textContent = paused ? "paused" : errMsg ? "error" : "";
     updateBuyState();
     return;
   }
@@ -6155,7 +6165,7 @@ function updateBuyState() {
   if (shown) {
     const ask = num(shown.ask_price);
     hint.textContent = "One tap buys " + money(ask) + " of " +
-      (CONTRACT_LABEL[pair.up] || pair.up) + " at the live price.";
+      (CONTRACT_LABEL[pair.up] || pair.up) + " using the displayed quote; prices may change.";
   } else {
     hint.textContent = "Tap a direction to buy — the price is fetched the moment you tap.";
   }
@@ -6464,7 +6474,7 @@ async function instantBuy(direction) {
   try {
     if (!proposal) {
       if (titleEl) titleEl.textContent = "Pricing…";
-      const resp = await socket.request(request, 15000, "proposal");
+      const resp = await requestManagedProposal(request, "proposal", 15000);
       proposal = resp.proposal || null;
       if (proposal) { proposal.__at = Date.now(); proposal.__tick = lastTickEpoch(request.underlying_symbol); proposal.__request = requestKey; proposal.__account = account; proposal.__generation = generation; }
       if (contextValid()) { if (direction === "down") state.proposalAlt = proposal; else state.proposal = proposal; }
@@ -6510,8 +6520,13 @@ async function instantBuy(direction) {
     ticketDirty = true;
     scheduleProposal(true);
   } catch (err) {
-    toast("Buy failed", apiMessage(err), "err");
-    pushLog("err", "Buy failed: " + apiMessage(err));
+    if (isProposalBackoff(err)) {
+      toast("Pricing paused", apiMessage(err) + " No order was sent.", "warn");
+      pushLog("warn", apiMessage(err) + " No order was sent.");
+    } else {
+      toast("Buy failed", apiMessage(err), "err");
+      pushLog("err", "Buy failed: " + apiMessage(err));
+    }
     ticketDirty = true;
     setTimeout(() => refreshProposal(), 300);
   } finally {
@@ -7308,7 +7323,7 @@ async function quickTrade(s, btn) {
   updateBuyState();
   if (btn) { btn.disabled = true; btn.textContent = "Quoting…"; }
   try {
-    const presp = await socket.request(req, 15000, "quick proposal");
+    const presp = await requestManagedProposal(req, "quick proposal", 15000);
     const p = presp.proposal;
     if (!isUsableProposal(p)) throw { message: "No usable quote returned." };
     if (!contextValid()) throw { message: "Account, market or connection changed. Request a new quote." };
@@ -7333,7 +7348,8 @@ async function quickTrade(s, btn) {
     loadProfitTable();
   } catch (err) {
     const msg = apiMessage(err);
-    toast("Quick trade failed", /price.*moved/i.test(msg) ? "The price moved — press Quick again for a fresh quote." : msg, "err");
+    if (isProposalBackoff(err)) toast("Pricing paused", msg + " No order was sent.", "warn");
+    else toast("Quick trade failed", /price.*moved/i.test(msg) ? "The price moved — press Quick again for a fresh quote." : msg, "err");
   } finally {
     buyInFlight = false;
     updateBuyState();
@@ -8265,7 +8281,7 @@ async function placeBotTrade(cfg, decision) {
   if (BARRIER_CONTRACTS.includes(contract)) propReq.barrier = String(barrier);
 
   pushLog("buy", "Entry · " + decision.reason);
-  const presp = await requestBotProposal(propReq, "bot proposal");
+  const presp = await requestManagedProposal(propReq, "bot proposal");
   const p = presp.proposal;
   if (!isUsableProposal(p)) throw { code: "NO_PROPOSAL", message: "No usable proposal returned." };
 
@@ -10551,7 +10567,7 @@ const DBots = {
     if (BARRIER_CONTRACTS.includes(contract)) propReq.barrier = String(barrier);
 
     this.log("buy", "Entry · " + why);
-    const presp = await requestBotProposal(propReq, "dbot proposal");
+    const presp = await requestManagedProposal(propReq, "dbot proposal");
     const p = presp.proposal;
     if (!isUsableProposal(p)) throw { code: "NO_PROPOSAL", message: "No usable proposal returned." };
     if (Number(p.ask_price) > Number(propReq.amount)) throw { message: "The quote exceeds the configured stake." };

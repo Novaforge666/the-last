@@ -108,6 +108,14 @@ function seedDigits(sym, digits) {
     window.signal = {def: { type: 'DIGITMATCH', barrier: 8, label: 'Matches 8', id: 'M8' }, entry:true,
       trend:'flat', rate:15, delta:0, strength:'medium', why:'test'};
     state.signals = [window.signal]; renderSignalCards();`);
+  check('loading a bot leaves library and results drawer closed and inaccessible', ev(`!document.getElementById('dbotsSide').classList.contains('open') && !document.getElementById('dbotsSidePanels').classList.contains('sheet-open') && document.getElementById('dbotsSidePanels').inert && document.getElementById('dbotsSidePanels').getAttribute('aria-hidden')==='true'`));
+  ev(`document.getElementById('dbotsJournalBtn').click()`);
+  check('results button opens the panel without starting a bot', ev(`document.getElementById('dbotsSidePanels').classList.contains('sheet-open') && document.getElementById('dbotsJournalBtn').getAttribute('aria-expanded')==='true' && !DBots.running`));
+  check('opening the drawer restores access and keeps unnecessary bot details out of the summary', ev(`!document.getElementById('dbotsSidePanels').inert && document.getElementById('dbotsSidePanels').getAttribute('aria-hidden')==='false' && !!document.querySelector('#dbotsSummary .bl-tiles') && !document.querySelector('#dbotsSummary .bl-summary-details') && !document.getElementById('dbotsSummary').textContent.includes('Money management') && !document.getElementById('dbotsSummary').textContent.includes('My bots')`));
+  ev(`document.querySelector('[data-rp="dbotsTxPanel"]').click();document.getElementById('dbotsJournalBtn').click()`);
+  check('results button collapses the panel without affecting the bot', ev(`!document.getElementById('dbotsSidePanels').classList.contains('sheet-open') && document.getElementById('dbotsJournalBtn').getAttribute('aria-expanded')==='false' && !DBots.running`));
+  ev(`document.getElementById('dbotsJournalBtn').click(); DBots.openSide('setup')`);
+  check('explicit setup opens without results covering it', ev(`document.getElementById('dbotsSide').classList.contains('open') && !document.getElementById('dbotsSidePanels').classList.contains('sheet-open')`));
   check('entry is a real button', !!window.document.querySelector('button[data-act=runbot]'));
   check('wait is not a button', ev(`state.signals=[Object.assign({},signal,{entry:false})]; renderSignalCards(); !!document.querySelector('span.badge-entry.hold') && !document.querySelector('button[data-act=runbot]')`));
   ev('state.signals=[signal]; renderSignalCards()');
@@ -116,6 +124,13 @@ function seedDigits(sym, digits) {
   check('keeps configured bot identity', ev('DBots.selectedId === originalId'));
   check('preserves configured money settings', ev('DBots.stake === 2.5 && DBots.tp === 12 && DBots.sl === 7'));
   check('starts bot', ev('DBots.running'));
+  check('successful start opens summary and dismisses setup without modifying trading', ev(`document.getElementById('dbotsSidePanels').classList.contains('sheet-open') && document.getElementById('dbotsSummaryPanel').classList.contains('open') && document.querySelector('[data-rp="dbotsSummaryPanel"]').getAttribute('aria-selected')==='true' && !document.getElementById('dbotsSide').classList.contains('open')`));
+  ev(`document.getElementById('dbotsJournalBtn').click()`);
+  check('results may be collapsed while the bot continues running', ev(`!document.getElementById('dbotsSidePanels').classList.contains('sheet-open') && DBots.running`));
+  ev(`document.getElementById('dbotsJournalBtn').click();document.getElementById('dbotsResultsClose').focus();document.getElementById('dbotsResultsClose').click()`);
+  check('drawer close handle dismisses results without stopping the bot', ev(`!document.getElementById('dbotsSidePanels').classList.contains('sheet-open') && document.getElementById('dbotsSidePanels').inert && DBots.running`));
+  ev(`document.querySelector('[data-bl="history"]').click()`);
+  check('history action reopens results on transactions', ev(`document.getElementById('dbotsSidePanels').classList.contains('sheet-open') && document.getElementById('dbotsTxPanel').classList.contains('open') && document.querySelector('[data-rp="dbotsTxPanel"]').getAttribute('aria-selected')==='true'`));
   check('locks before proposal', ev('DBots.busy && requests.length === 1'));
   check('uses signal type, barrier, scanned market and stake', ev(`requests[0].contract_type === 'DIGITMATCH' && requests[0].barrier === '8' && (requests[0].underlying_symbol || requests[0].symbol) === 'R_100' && requests[0].amount === '2.50'`));
   check('signal prediction is saved to bot', ev(`DBots.cfg.barrier === 8 && DBots.parse(DBots.selected().xml).barrier === 8 && DBots.purchaseContract === 'DIGITMATCH'`));
@@ -141,11 +156,12 @@ function seedDigits(sym, digits) {
   ev(`state.market='R_100'; signal.def.type='DIGITDIFF'; runSignalBot(signal,null)`);
   check('wrong bot family does not start or replace bot', ev('!DBots.running && requests.length===0 && DBots.selectedId===originalId && state.tab === "freebots"'));
 
-  ev(`signal.def.type='DIGITMATCH'; state.accountType='real'; runSignalBot(signal,null)`);
+  ev(`DBots.setResultsOpen(false); signal.def.type='DIGITMATCH'; state.accountType='real'; runSignalBot(signal,null)`);
   check('real account confirmation opens before buy', ev('!DBots.running && requests.length===0 && !document.getElementById("modalBack").classList.contains("hidden")'));
   check('real confirmation names actual first signal', ev('document.getElementById("modalBody").textContent.includes("Matches 8") && document.getElementById("modalBody").textContent.includes("barrier 8")'));
   ev('closeModal(false)'); await sleep(20);
   check('cancelled confirmation never starts', ev('!DBots.running && !DBots.starting && requests.length===0'));
+  check('cancelled real-money confirmation never opens results', ev(`!document.getElementById('dbotsSidePanels').classList.contains('sheet-open')`));
   ev(`runSignalBot(signal,null); Markets.buf('R_100').primed=false; closeModal(true)`); await sleep(20);
   check('feed changes during real confirmation cancel the signal order', ev('!DBots.running && requests.length===0'));
   ev(`Markets.buf('R_100').primed=true`);

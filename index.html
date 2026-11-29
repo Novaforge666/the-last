@@ -1522,14 +1522,16 @@ html[data-theme="light"] .mt-block-pred .mt-digits button.active.current::after{
   .bl-canvas{min-height:420px;height:58vh}
   .bl-side{position:fixed;inset:auto 0 0 0;max-height:70vh;border-radius:14px 14px 0 0;z-index:75}
 }
-/* Keep every destination visible without horizontal scrolling on phones. */
+/* A compact vertical tab list scrolls independently of the page on phones. */
 @media (max-width:860px){
   .tabbar{overflow:visible;padding:4px 6px}
-  .tabbar-inner{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));min-width:0;width:100%;overflow:visible;border-radius:16px;gap:2px}
-  .tab[data-tab="dashboard"]{grid-column:1 / -1}
-  .tab{min-width:0;min-height:38px;justify-content:center;align-content:center;flex-wrap:wrap;text-align:center;white-space:normal;line-height:1.15;padding:5px 3px;gap:2px 4px}
+  .tabbar-inner{display:flex;flex-direction:column;max-height:92px;min-width:0;width:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;border-radius:12px;gap:3px}
+  .tabbar-inner::-webkit-scrollbar{display:block;width:4px}
+  .tabbar-inner::-webkit-scrollbar-thumb{background:var(--line-3);border-radius:4px}
+  .tab{flex:0 0 auto;min-width:0;min-height:38px;justify-content:center;text-align:center;white-space:normal;line-height:1.15;padding:6px 8px;gap:4px}
   .tab .pill{flex:0 0 auto;padding:1px 4px;font-size:8px}
 }
+
 
 
 /* Very small phones: trim the chrome further, never the trade buttons. */
@@ -1547,9 +1549,7 @@ html[data-theme="light"] .mt-block-pred .mt-digits button.active.current::after{
 /* ---------------------------------------------------------------------------
    18c. DBOTS SIDE PANELS — summary / journal / transactions
    ---------------------------------------------------------------------------
-   The official builder keeps these as collapsible cards in a right-hand rail:
-   a header you can click, a badge with the count, and a body that expands in
-   place. Same arrangement here so nothing has to be hunted for.
+   Results are a dismissible overlay, independent of the trading runner.
    --------------------------------------------------------------------------- */
 .bl-sidepanels{
   display:flex;flex-direction:column;gap:8px;
@@ -1602,6 +1602,12 @@ html[data-theme="light"] .mt-block-pred .mt-digits button.active.current::after{
   scrollbar-width:thin;
 }
 .bl-panel.open .bl-panel-body{display:block}
+
+/* Results can be dismissed independently of the running bot. */
+.bl-results-close{display:flex;flex:0 0 auto;align-items:center;justify-content:center;gap:7px;margin:-10px -10px 0;padding:7px;border:0;border-bottom:1px solid #1d2939;background:#0b111a;color:#a8b3c2;font:600 11px "Inter",sans-serif;cursor:pointer}
+.bl-results-close:before{content:"";width:34px;height:4px;border-radius:5px;background:#64748b}
+.bl-results-close:focus-visible{outline:2px solid var(--acc);outline-offset:-3px}
+
 
 /* summary rows: label left, value right, mono for anything numeric */
 /* Run panel: Deriv-style tabs + stat tiles */
@@ -1780,7 +1786,7 @@ html[data-theme="light"] .dbots-item.active{background:rgba(184,134,11,.08)}
 .bl-frame{
   flex:1 1 auto;min-height:0;display:grid;
   /* rail | canvas | collapsible summary/journal/transactions */
-  grid-template-columns:84px minmax(0,1fr) 268px;
+  grid-template-columns:84px minmax(0,1fr);
   overflow:hidden;border-radius:var(--radius);
   position:relative;            /* the side drawer anchors to the frame */
 }
@@ -2203,13 +2209,46 @@ body.bb-open #toasts{bottom:auto;top:10px}
   .bl-runbar{position:sticky;bottom:env(safe-area-inset-bottom,0px);z-index:20;box-shadow:0 -12px 24px -16px rgba(0,0,0,.9)}
   .bl-risk{bottom:8px}
 }
+/* Phone run controls stay at the bottom; results cover the blocks only while open. */
+@media (max-width:760px){
+  /* Avoid a transformed pane temporarily containing fixed controls on entry. */
+  .tabpane#pane-dbots.active{animation:none}
+  #pane-dbots .bl{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+  #pane-dbots .bl-runbar{position:fixed;left:0;right:0;bottom:0;z-index:70;display:grid;grid-template-columns:56px 56px minmax(75px,1fr);gap:5px;height:calc(68px + env(safe-area-inset-bottom,0px));padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));border-radius:12px 12px 0 0;overflow:visible}
+  #pane-dbots .bl-runbar>*{min-width:0}
+  #pane-dbots .bl-run-mid{display:none}
+  #pane-dbots .bl-run-btn,#pane-dbots .bl-stop-btn{min-width:0;width:100%;height:42px;padding:6px 4px;justify-content:center}
+  #pane-dbots .bl-speed{gap:4px;padding:0 3px;justify-content:center}
+  #pane-dbots .bl-speed-txt .k{font-size:0}
+  #pane-dbots .bl-speed-txt .k:after{content:"Speed";font-size:9px}
+  #pane-dbots .bl-journal{position:fixed;left:8px;right:auto;top:auto;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:71;justify-content:center;width:auto;min-width:68px;height:30px;min-height:30px;padding:4px 7px;gap:3px;font-size:10px;border-radius:8px 8px 0 0}
+  #pane-dbots .bl-journal span{display:inline}
+  #pane-dbots .bl-journal b{display:none}
+  #dbotsSidePanels{position:fixed;left:0;right:0;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:65;width:100%;height:min(52dvh,420px);max-height:calc(100dvh - 100px);min-height:0;overflow-y:auto;overscroll-behavior:contain;border:1px solid #1d2939;border-radius:14px 14px 0 0;box-shadow:0 -12px 35px rgba(0,0,0,.55);transform:translateY(calc(100% + 2px));visibility:hidden;pointer-events:none;transition:transform .22s ease,visibility 0s linear .22s}
+  #dbotsSidePanels.sheet-open{transform:translateY(0);visibility:visible;pointer-events:auto;transition:transform .22s ease,visibility 0s}
+  #dbotsSidePanels .bl-panel-body{overflow:visible;max-height:none}
+  #dbotsSidePanels .bl-rp-tabs{position:sticky;top:-10px;z-index:2;margin:0 -10px}
+  #dbotsSidePanels .bl-results-close{display:flex}
+  @media (prefers-reduced-motion:reduce){#dbotsSidePanels,#dbotsSidePanels.sheet-open{transition:none}}
+
+}
 @media (min-width:761px) and (max-width:1020px){
   .bl-frame{grid-template-columns:64px minmax(0,1fr) 236px}
+}
+/* Desktop results slide over the canvas from the right, leaving it clear when closed. */
+@media (min-width:761px){
+  #pane-dbots .bl-frame{grid-template-columns:84px minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:clip}
+  #dbotsSidePanels{position:absolute;top:0;right:0;bottom:0;z-index:25;width:min(320px,70%);max-height:none;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;padding:10px;gap:8px;border:0;border-left:1px solid #1d2939;box-shadow:-12px 0 30px rgba(0,0,0,.4);transform:translateX(100%);visibility:hidden;pointer-events:none;transition:transform .22s ease,visibility 0s linear .22s}
+  #dbotsSidePanels.sheet-open{transform:translateX(0);visibility:visible;pointer-events:auto;transition:transform .22s ease,visibility 0s}
+  #dbotsSidePanels .bl-panel{min-width:0;flex:0 0 auto}
+  #dbotsSidePanels .bl-panel-body{max-height:none;overflow:visible}
+  #dbotsSidePanels .bl-rp-tabs{margin:0 -10px;top:-10px}
+  #pane-dbots .bl-journal{position:absolute;right:0;bottom:12px;z-index:24;border-radius:8px 0 0 8px;min-height:36px}
 }
 @media (max-width:700px){
   .bl-run-mid{display:none}
   .bl-speed{padding:0 8px}
-  .bl-journal span{display:none}
+  #pane-dbots .bl-journal span{display:inline}
 }
 
 /* ---------------------------------------------------------------------------
@@ -2345,6 +2384,19 @@ body.bb-open #toasts{bottom:auto;top:10px}
 @media (max-width:980px){
   .cols.manual,.cols.bot,.cols.analysis{grid-template-columns:minmax(0,1fr)}
 }
+/* Compact but still actionable entry cards on phones. */
+@media (max-width:760px){
+  #signalCards.signals{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  #signalCards .sig{min-width:0;padding:9px;gap:6px;border-radius:10px}
+  #signalCards .sig .top{flex-wrap:wrap;gap:4px}
+  #signalCards .sig .name{font-size:13px}
+  #signalCards .sig .rate{font-size:20px}
+  #signalCards .sig .rate small{font-size:9px}
+  #signalCards .sig .why{font-size:10.5px;line-height:1.35;min-height:0}
+  #signalCards .sig .foot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  #signalCards .sig .foot .btn{min-width:0;justify-content:center;font-size:10px;padding:7px 3px;white-space:normal;line-height:1.15;text-align:center}
+  #signalCards .sig .foot .btn:last-child{grid-column:1/-1}
+}
 /* Analysis is one continuous scroll surface, not independently trapped columns
    or vertical tables. On phones, the existing page scroll remains in charge. */
 .tabpane#pane-analysis{overflow-y:auto;overscroll-behavior:auto;-webkit-overflow-scrolling:touch}
@@ -2399,7 +2451,7 @@ body.bb-open #toasts{bottom:auto;top:10px}
     <button class="tab" data-tab="manual" role="tab"><span data-i18n="manual">Manual Trade</span></button>
     <button class="tab" data-tab="bots" role="tab"><span data-i18n="autoBots">Auto Bots</span> <span class="pill hidden" id="botTabPill">RUN</span></button>
     <button class="tab" data-tab="freebots" role="tab"><span data-i18n="freeBots">Free bots</span></button>
-    <button class="tab" data-tab="dbots" role="tab"><span data-i18n="dbots">DBots</span> <span class="pill hidden" id="dbotsTabPill">RUN</span></button>
+    <button class="tab" data-tab="dbots" role="tab"><span data-i18n="dbots">Bot Editor</span> <span class="pill hidden" id="dbotsTabPill">RUN</span></button>
     <button class="tab" data-tab="analysis" role="tab"><span data-i18n="analysis">Analysis</span></button>
     <button class="tab" data-tab="signals" role="tab"><span data-i18n="entryPoints">Entry Points</span></button>
   </div>
@@ -2447,7 +2499,7 @@ body.bb-open #toasts{bottom:auto;top:10px}
           <button type="button" data-quick-tab="manual"><span data-i18n="manual">Manual Trade</span></button>
           <button type="button" data-quick-tab="bots"><span data-i18n="autoBots">Auto Bots</span></button>
           <button type="button" data-quick-tab="freebots"><span data-i18n="freeBots">Free bots</span></button>
-          <button type="button" data-quick-tab="dbots"><span data-i18n="dbots">DBots</span></button>
+          <button type="button" data-quick-tab="dbots"><span data-i18n="dbots">Bot Editor</span></button>
           <button type="button" data-quick-tab="analysis"><span data-i18n="analysis">Analysis</span></button>
           <button type="button" data-quick-tab="signals"><span data-i18n="entryPoints">Entry Points</span></button>
         </div>
@@ -2906,13 +2958,13 @@ body.bb-open #toasts{bottom:auto;top:10px}
     <div class="stack-12">
       <div class="panel">
         <div class="panel-head"><h3>Free bots</h3><div class="spacer"></div>
-          <span class="tiny dim">Open a bot to configure it in DBots</span>
+          <span class="tiny dim">Open a bot to configure it in Bot Editor</span>
         </div>
         <div class="panel-body">
           <div class="fb-grid" id="freeBotsGrid"></div>
           <p class="fb-note" style="margin-top:12px">
             Every bot here is a real Deriv Bot file. Opening one loads it into the
-            <b>DBots</b> tab — the canvas for editing its blocks and the Run settings
+            <b>Bot Editor</b> tab — the canvas for editing its blocks and the Run settings
             (stake, take profit, stop loss, cooldown) for its parameters. Start it with
             <b>Run</b>. Janus, Hecate, Orpheus and Narcissus only start from a matching <b>Entry now</b> signal. Synthetic indices are independent per
             tick: past digits do not predict the next one, and no payout edge is implied.
@@ -3086,9 +3138,15 @@ body.bb-open #toasts{bottom:auto;top:10px}
           </button>
         </div>
 
-        <!-- right-hand stack: summary, journal, transactions. Each one is a
-             collapsible panel exactly like the official builder's side rail. -->
-        <div class="bl-sidepanels" id="dbotsSidePanels">
+        <button class="bl-journal" id="dbotsJournalBtn" type="button" aria-controls="dbotsSidePanels" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4-4 4"/><path d="M5 20h14"/></svg>
+          <span>Results</span>
+          <b id="dbotsLogCount">0</b>
+        </button>
+
+        <!-- Results drawer: slides up on phones and in from the right on desktop. -->
+        <div class="bl-sidepanels" id="dbotsSidePanels" role="region" aria-label="Bot results">
+          <button type="button" class="bl-results-close" id="dbotsResultsClose" aria-label="Collapse results drawer">Hide results</button>
           <div class="bl-rp-tabs" role="tablist" aria-label="Run panel">
             <button type="button" role="tab" class="on" data-rp="dbotsSummaryPanel" aria-selected="true">Summary</button>
             <button type="button" role="tab" data-rp="dbotsTxPanel" aria-selected="false">Transactions <i id="rpTxN">0</i></button>
@@ -3239,11 +3297,7 @@ body.bb-open #toasts{bottom:auto;top:10px}
 
         <div class="bl-run-mid" id="dbotsTranscript" aria-live="polite"></div>
 
-        <button class="bl-journal" id="dbotsJournalBtn" aria-expanded="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4-4 4"/><path d="M5 20h14"/></svg>
-          <span>Open transaction</span>
-          <b id="dbotsLogCount">0</b>
-        </button>
+
       </div>
 
     </div>
@@ -3454,7 +3508,7 @@ body.bb-open #toasts{bottom:auto;top:10px}
       <div class="panel-body">
         <div class="signals" id="signalCards"></div>
         <div class="hint" style="margin-top:12px">
-          First configure a matching Free bot in DBots and select the same market here.
+          First configure a matching Free bot in Bot Editor and select the same market here.
           Pressing <b>Entry now</b> starts the bot and places that signal trade immediately;
           the bot repeats that signal on the next available tick until stopped or a risk limit is reached, without its own analysis. The bot keeps only one of its own contracts open at a time, so quote and settlement delays can cause missed ticks. “Entry now” is <b>not</b> a prediction:
           hit rates describe the past window only. The reference percentages assume evenly distributed digits; other markets may behave differently. Available contracts and durations depend on Deriv and your account.
@@ -4955,10 +5009,10 @@ socket.on("error", e => {
 // the full financial terminology has been reviewed.
 const LANGUAGE_KEY = "tickforge.language.v1";
 const LANGUAGE_TEXT = {
-  en: {dashboard:"Dashboard", quickActions:"Quick actions", accountControls:"Account controls", theme:"Theme", language:"Language", logout:"Log out", login:"Log in", manual:"Manual Trade", autoBots:"Auto Bots", freeBots:"Free bots", dbots:"DBots", analysis:"Analysis", entryPoints:"Entry Points", openMenu:"Open account menu", closeMenu:"Close account menu", lightTheme:"Switch to light theme", darkTheme:"Switch to dark theme", partialTranslation:"Navigation and account controls are translated. Trading and risk details remain in English."},
-  es: {dashboard:"Panel", quickActions:"Acciones rápidas", accountControls:"Controles de cuenta", theme:"Tema", language:"Idioma", logout:"Cerrar sesión", login:"Iniciar sesión", manual:"Operación manual", autoBots:"Bots automáticos", freeBots:"Bots gratuitos", dbots:"DBots", analysis:"Análisis", entryPoints:"Puntos de entrada", openMenu:"Abrir menú de cuenta", closeMenu:"Cerrar menú de cuenta", lightTheme:"Cambiar al tema claro", darkTheme:"Cambiar al tema oscuro", partialTranslation:"La navegación y los controles de cuenta están traducidos. Los detalles de operaciones y riesgos permanecen en inglés."},
-  fr: {dashboard:"Tableau de bord", quickActions:"Actions rapides", accountControls:"Commandes du compte", theme:"Thème", language:"Langue", logout:"Se déconnecter", login:"Se connecter", manual:"Trading manuel", autoBots:"Bots automatiques", freeBots:"Bots gratuits", dbots:"DBots", analysis:"Analyse", entryPoints:"Points d’entrée", openMenu:"Ouvrir le menu du compte", closeMenu:"Fermer le menu du compte", lightTheme:"Passer au thème clair", darkTheme:"Passer au thème sombre", partialTranslation:"La navigation et les commandes du compte sont traduites. Les détails des opérations et des risques restent en anglais."},
-  sw: {dashboard:"Dashibodi", quickActions:"Vitendo vya haraka", accountControls:"Mipangilio ya akaunti", theme:"Mandhari", language:"Lugha", logout:"Ondoka", login:"Ingia", manual:"Biashara ya mikono", autoBots:"Boti za kiotomatiki", freeBots:"Boti za bure", dbots:"DBots", analysis:"Uchanganuzi", entryPoints:"Sehemu za kuingia", openMenu:"Fungua menyu ya akaunti", closeMenu:"Funga menyu ya akaunti", lightTheme:"Badili hadi mandhari nyepesi", darkTheme:"Badili hadi mandhari nyeusi", partialTranslation:"Uelekezaji na mipangilio ya akaunti imetafsiriwa. Maelezo ya biashara na hatari yamesalia kwa Kiingereza."}
+  en: {dashboard:"Dashboard", quickActions:"Quick actions", accountControls:"Account controls", theme:"Theme", language:"Language", logout:"Log out", login:"Log in", manual:"Manual Trade", autoBots:"Auto Bots", freeBots:"Free bots", dbots:"Bot Editor", analysis:"Analysis", entryPoints:"Entry Points", openMenu:"Open account menu", closeMenu:"Close account menu", lightTheme:"Switch to light theme", darkTheme:"Switch to dark theme", partialTranslation:"Navigation and account controls are translated. Trading and risk details remain in English."},
+  es: {dashboard:"Panel", quickActions:"Acciones rápidas", accountControls:"Controles de cuenta", theme:"Tema", language:"Idioma", logout:"Cerrar sesión", login:"Iniciar sesión", manual:"Operación manual", autoBots:"Bots automáticos", freeBots:"Bots gratuitos", dbots:"Bot Editor", analysis:"Análisis", entryPoints:"Puntos de entrada", openMenu:"Abrir menú de cuenta", closeMenu:"Cerrar menú de cuenta", lightTheme:"Cambiar al tema claro", darkTheme:"Cambiar al tema oscuro", partialTranslation:"La navegación y los controles de cuenta están traducidos. Los detalles de operaciones y riesgos permanecen en inglés."},
+  fr: {dashboard:"Tableau de bord", quickActions:"Actions rapides", accountControls:"Commandes du compte", theme:"Thème", language:"Langue", logout:"Se déconnecter", login:"Se connecter", manual:"Trading manuel", autoBots:"Bots automatiques", freeBots:"Bots gratuits", dbots:"Bot Editor", analysis:"Analyse", entryPoints:"Points d’entrée", openMenu:"Ouvrir le menu du compte", closeMenu:"Fermer le menu du compte", lightTheme:"Passer au thème clair", darkTheme:"Passer au thème sombre", partialTranslation:"La navigation et les commandes du compte sont traduites. Les détails des opérations et des risques restent en anglais."},
+  sw: {dashboard:"Dashibodi", quickActions:"Vitendo vya haraka", accountControls:"Mipangilio ya akaunti", theme:"Mandhari", language:"Lugha", logout:"Ondoka", login:"Ingia", manual:"Biashara ya mikono", autoBots:"Boti za kiotomatiki", freeBots:"Boti za bure", dbots:"Bot Editor", analysis:"Uchanganuzi", entryPoints:"Sehemu za kuingia", openMenu:"Fungua menyu ya akaunti", closeMenu:"Funga menyu ya akaunti", lightTheme:"Badili hadi mandhari nyepesi", darkTheme:"Badili hadi mandhari nyeusi", partialTranslation:"Uelekezaji na mipangilio ya akaunti imetafsiriwa. Maelezo ya biashara na hatari yamesalia kwa Kiingereza."}
 };
 let currentLanguage = "en";
 function languageText(key) { return LANGUAGE_TEXT[currentLanguage][key] || LANGUAGE_TEXT.en[key] || key; }
@@ -5251,6 +5305,13 @@ document.querySelectorAll("[data-quick-tab]").forEach(button => {
   });
 });
 const primaryTabs = $$(".tab");
+const tabList = document.querySelector(".tabbar-inner");
+if (tabList && window.matchMedia) {
+  const verticalTabs = window.matchMedia("(max-width:860px)");
+  const updateOrientation = () => tabList.setAttribute("aria-orientation", verticalTabs.matches ? "vertical" : "horizontal");
+  updateOrientation();
+  if (verticalTabs.addEventListener) verticalTabs.addEventListener("change", updateOrientation);
+}
 primaryTabs.forEach(t => {
   const name = t.dataset.tab, pane = $id("pane-" + name);
   t.id = "tab-" + name;
@@ -5262,8 +5323,8 @@ primaryTabs.forEach(t => {
   t.addEventListener("keydown", ev => {
     const i = primaryTabs.indexOf(t);
     let next = null;
-    if (ev.key === "ArrowRight") next = (i + 1) % primaryTabs.length;
-    else if (ev.key === "ArrowLeft") next = (i - 1 + primaryTabs.length) % primaryTabs.length;
+    if (ev.key === "ArrowRight" || ev.key === "ArrowDown") next = (i + 1) % primaryTabs.length;
+    else if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") next = (i - 1 + primaryTabs.length) % primaryTabs.length;
     else if (ev.key === "Home") next = 0;
     else if (ev.key === "End") next = primaryTabs.length - 1;
     if (next == null) return;
@@ -7479,13 +7540,12 @@ async function runSignalBot(s, btn) {
   if (!kind || !cfg || signalBotKind(rec) !== kind) {
     const bot = FREE_BOTS.find(b => b.kind === kind);
     switchTab("freebots");
-    toast("Configure the matching bot first", "Open " + (bot ? bot.name : "the matching bot") + " in Free bots, set it up in DBots, then return to this signal.", "warn");
+    toast("Configure the matching bot first", "Open " + (bot ? bot.name : "the matching bot") + " in Free bots, set it up in Bot Editor, then return to this signal.", "warn");
     return;
   }
   if (cfg.market !== market) {
     switchTab("dbots");
-    DBots.openSide("setup");
-    toast("Market mismatch", "Set the bot market to " + MARKETS[market].name + " before using this entry.", "warn");
+    toast("Market mismatch", "Open Bot settings and set the market to " + MARKETS[market].name + " before using this entry.", "warn");
     return;
   }
   signalBotStarting = true;
@@ -7495,7 +7555,6 @@ async function runSignalBot(s, btn) {
     // Start the proposal before rendering the editor, which can be expensive.
     const starting = DBots.start({ signal: { def: def, market: market }, selectedId: rec.id });
     switchTab("dbots");
-    DBots.openSide("setup");
     await starting;
   } catch (err) {
     toast("Could not run the bot", apiMessage(err), "err");
@@ -10089,6 +10148,8 @@ const DBots = {
     this.selectedId = rec.id;
     this.save();
     this.select(rec.id);
+    if (this.closeSide) this.closeSide();
+    this.setResultsOpen(false);
     toast("Bot imported", rec.name + " · " + cfg.blockCount + " blocks · " + (CONTRACT_LABEL[cfg.contract] || cfg.contract), "ok");
     return rec;
   },
@@ -10477,6 +10538,8 @@ const DBots = {
 
     const begin = () => {
       this.running = true;
+      if (this.closeSide) this.closeSide();
+      this.openSidePanel("dbotsSummaryPanel");
       this.runId = (this.runId || 0) + 1;
       /* Reserve the first trade before any tick listener can buy. */
       if (options.signal) {
@@ -10966,7 +11029,7 @@ const DBots = {
       "</div>";
     }).join("");
     host.querySelectorAll("[data-id]").forEach(el => {
-      const pick = () => this.select(el.dataset.id);
+      const pick = () => { this.select(el.dataset.id); if (this.closeSide) this.closeSide(); };
       el.addEventListener("click", e => {
         if (e.target.closest("[data-del]")) return;
         pick();
@@ -11077,17 +11140,27 @@ const DBots = {
 
   /* ---------------- right-hand panels ---------------- */
 
-  /** Open one of the side panels by id (and close the rest). */
-  openSidePanel(id) {
-    const panel = $id(id);
-    if (!panel) return;
-    const head = panel.querySelector(".bl-panel-head");
-    if (!panel.classList.contains("open")) {
-      if (head) head.click();
-    } else {
-      /* already open: bring it into view rather than collapsing it */
-      try { panel.scrollIntoView({ block: "nearest" }); } catch (_) {}
+  /** The result sheet is independent of trading and can be dismissed anytime. */
+  setResultsOpen(open) {
+    const host = $id("dbotsSidePanels"), button = $id("dbotsJournalBtn");
+    if (open && this.closeSide) this.closeSide();
+    if (host) {
+      if (!open && host.contains(document.activeElement) && button) button.focus({ preventScroll: true });
+      host.classList.toggle("sheet-open", !!open);
+      host.inert = !open;
+      host.setAttribute("aria-hidden", open ? "false" : "true");
     }
+    if (button) button.setAttribute("aria-expanded", open ? "true" : "false");
+  },
+
+  /** Open the result sheet and select the requested tab. */
+  openSidePanel(id) {
+    const host = $id("dbotsSidePanels");
+    if (!host) return;
+    const tab = Array.from(host.querySelectorAll(".bl-rp-tabs button")).find(b => b.dataset.rp === id);
+    if (!tab) return;
+    tab.click();
+    this.setResultsOpen(true);
   },
 
   /** Collapse/expand wiring for the three side panels. */
@@ -11203,10 +11276,6 @@ const DBots = {
         '<div class="bl-sum-row"><span class="k">Next</span><span class="v">Import a .xml or load the sample</span></div>';
       return;
     }
-    const contract = this.purchaseContract || cfg.purchaseContract || cfg.contract;
-    const isDigit = DIGIT_CONTRACTS.indexOf(contract) >= 0;
-    const mk = MARKETS[cfg.market];
-    const mo = this.moneyFor(this.selectedId);
     const pl = num(this.pl);
     const rows = [];
     {
@@ -11226,56 +11295,7 @@ const DBots = {
         '<button type="button" class="bl-reset" data-act="reset"' + (this.running ? " disabled" : "") +
         ">Reset stats</button>");
     }
-    const row = (k, v, cls, mono) => rows.push(
-      '<div class="bl-sum-row"><span class="k">' + esc(k) + '</span><span class="v ' + (cls || "") +
-      (mono ? " mono" : "") + '">' + v + "</span></div>");
-
-    rows.push('<div class="bl-sum-sec">Bot</div>');
-    row("File", esc(rec ? rec.name : "—"));
-    row("Market", esc(mk ? mk.name : cfg.symbol));
-    row("Contract", esc(CONTRACT_LABEL[contract] || contract) +
-      (isDigit ? " · " + esc(cfg.barrier) : ""), "", true);
-    row("Duration", esc(cfg.duration) + " tick" + (cfg.duration === 1 ? "" : "s"), "", true);
-    row("Stake", esc(money(this.running ? this.stakeValue() : this.stake)), "", true);
-
-    rows.push('<div class="bl-sum-sec">Money management</div>');
-    row("Take profit", mo.tp ? esc(money(mo.tp)) : "off", mo.tp ? "ok" : "", true);
-    row("Stop loss", mo.sl ? esc(money(mo.sl)) : "off", mo.sl ? "bad" : "", true);
-    row("Martingale", mo.martingale ? "on · ×" + mo.mult + " / " + mo.maxSteps + " steps" : "off",
-      mo.martingale ? "acc" : "", true);
-    row("Max losses", esc(mo.maxLoss), "", true);
-
-    rows.push('<div class="bl-sum-sec">Session</div>');
-    row("Status", this.running ? "running" : (pl || this.wins || this.losses ? "stopped" : "idle"),
-      this.running ? "ok" : "");
-    row("Net P/L", (pl >= 0 ? "+" : "") + esc(money(pl)), pl > 0 ? "ok" : pl < 0 ? "bad" : "", true);
-    row("Win / lose", this.wins + " W · " + this.losses + " L", "", true);
-    row("Loss streak", this.lossStreak + (mo.maxLoss ? " / " + mo.maxLoss : ""),
-      mo.maxLoss && this.lossStreak >= mo.maxLoss ? "bad" : "", true);
-    row("Trades", String(this.txs.length), "", true);
-    if (mo.martingale) row("Next stake", esc(money(this.nextStake || this.stake)), "acc", true);
-
-    /* the library, so switching bots never means leaving the canvas */
-    if (this.library.length > 1) {
-      rows.push('<div class="bl-sum-sec">My bots · ' + this.library.length + "</div>");
-      this.library.slice(0, 8).forEach(rec => {
-        rows.push('<button class="bl-sum-bot' + (rec.id === this.selectedId ? " on" : "") +
-          '" type="button" data-bot="' + esc(rec.id) + '">' +
-          '<span class="n">' + esc(rec.name) + "</span>" +
-          (rec.id === this.selectedId ? '<i class="on-dot">●</i>' : "") +
-          "</button>");
-      });
-    }
-
     host.innerHTML = rows.join("");
-    /* one delegated handler, installed once */
-    if (!host.dataset.wired) {
-      host.dataset.wired = "1";
-      host.addEventListener("click", ev => {
-        const b = ev.target.closest("[data-bot]");
-        if (b) this.select(b.dataset.bot);
-      });
-    }
   },
 
   /** Journal: the same log the run bar shows, in the side rail. */
@@ -11484,6 +11504,7 @@ const DBots = {
     };
     this.sideTab = sideTab;
     this.openSide = name => {
+      this.setResultsOpen(false);
       const side = $id("dbotsSide");
       if (side) side.classList.add("open");
       if (name) sideTab(name);
@@ -11538,7 +11559,13 @@ const DBots = {
         "warn"));
 
     const jb = $id("dbotsJournalBtn");
-    if (jb) jb.addEventListener("click", () => this.openSidePanel("dbotsJournalPanel"));
+    if (jb) jb.addEventListener("click", () => {
+      const open = $id("dbotsSidePanels").classList.contains("sheet-open");
+      this.setResultsOpen(!open);
+    });
+
+    const resultsClose = $id("dbotsResultsClose");
+    if (resultsClose) resultsClose.addEventListener("click", () => this.setResultsOpen(false));
 
     /* Clear lives in the Journal panel header now that the floating drawer is
        gone. It resets the log and the transaction ledger together, because the
@@ -11562,6 +11589,11 @@ const DBots = {
 
     this.initCanvasEditor();
     this.initSidePanels();
+    this.setResultsOpen(false);
+    if (window.matchMedia) {
+      const phone = window.matchMedia("(max-width:760px)");
+      if (phone.addEventListener) phone.addEventListener("change", () => this.setResultsOpen($id("dbotsSidePanels").classList.contains("sheet-open")));
+    }
     this.initBuilder();
     this.initCanvasNav();
 
@@ -11572,8 +11604,7 @@ const DBots = {
   /* Kept as a thin alias: older wiring and the tests still call it. */
   toggleJournal(force) {
     if (force === false) {
-      const p = $id("dbotsJournalPanel");
-      if (p && p.classList.contains("open")) { const h = p.querySelector(".bl-panel-head"); if (h) h.click(); }
+      this.setResultsOpen(false);
       return;
     }
     this.openSidePanel("dbotsJournalPanel");
@@ -11583,7 +11614,7 @@ const DBots = {
 /* ---------------------------------------------------------------------------
    FREE BOTS — the terminal's own bots, with mythological names.
    Each card is a real DBot template (DBots.template) or the bundled sample.
-   Opening a card loads that bot into the DBots tab — canvas for editing,
+   Opening a card loads that bot into the Bot Editor tab — canvas for editing,
    Setup for its parameters — and switches there. Nothing trades until Run.
    --------------------------------------------------------------------------- */
 const FREE_BOTS = [
@@ -11634,7 +11665,7 @@ function renderFreeBots() {
         '<span class="fb-tag">' + esc(s.contract) + "</span>" +
         '<span class="fb-tag">' + esc(s.duration) + "</span>" +
       "</span>" +
-      '<span class="fb-open">Open in DBots</span>' +
+      '<span class="fb-open">Open in Bot Editor</span>' +
     "</button>";
   }).join("");
   host.querySelectorAll("[data-freebot]").forEach(card => {
@@ -11648,8 +11679,9 @@ function openFreeBot(kind) {
   const rec = DBots.addTemplate(kind);
   if (!rec) return;
   switchTab("dbots");
-  DBots.openSide("setup");
-  toast("Bot opened", (bot ? bot.name : rec.name) + (signalBotKind(rec) ? " is loaded — set your market and risk, then choose an Entry now signal." : " is loaded in DBots — edit the canvas, set the parameters, then press Run."), "ok");
+  if (DBots.closeSide) DBots.closeSide();
+  DBots.setResultsOpen(false);
+  toast("Bot opened", (bot ? bot.name : rec.name) + (signalBotKind(rec) ? " is loaded — set your market and risk, then choose an Entry now signal." : " is loaded in Bot Editor — edit the canvas, set the parameters, then press Run."), "ok");
 }
 
 /* Keep session numbers fresh while the tab is open. */

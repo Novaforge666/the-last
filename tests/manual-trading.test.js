@@ -106,6 +106,15 @@ async function waitFor(fn, timeoutMs) {
   ev(`scheduleProposal=()=>{}`);
   check('matching cached quote still buys without an extra proposal round trip', ev(`reqs.length===1 && reqs[0].buy==='cached'`));
 
+  // The visible digit reference in Even/Odd must never enter a real proposal.
+  ev(`document.getElementById('ct').value='DIGITEVEN';document.getElementById('ct').dispatchEvent(new Event('change'));document.querySelector('#digitPick [data-d="8"]').click();state.proposal=null;state.proposalAlt=null;window.reqs=[];socket.request=req=>{reqs.push(req);if(req.proposal)return Promise.resolve({proposal:{id:'parity-'+req.contract_type,ask_price:3,payout:5}});if(req.buy)return Promise.resolve({buy:{contract_id:780,buy_price:3,payout:5}});return Promise.resolve({})}`);
+  await ev(`instantBuy('up')`);
+  check('Even buy quotes and submits the parity contract without a reference barrier', ev(`reqs.length===2 && reqs[0].contract_type==='DIGITEVEN' && !('barrier' in reqs[0]) && reqs[1].buy==='parity-DIGITEVEN'`));
+  ev(`window.reqs=[];state.proposal=null;state.proposalAlt=null;document.querySelector('#digitPick [data-d="1"]').click()`);
+  await ev(`instantBuy('down')`);
+  check('Odd buy quotes and submits the parity contract without a reference barrier', ev(`reqs.length===2 && reqs[0].contract_type==='DIGITODD' && !('barrier' in reqs[0]) && reqs[1].buy==='parity-DIGITODD'`));
+  ev(`document.getElementById('ct').value='DIGITOVER';document.getElementById('ct').dispatchEvent(new Event('change')); document.getElementById('barrier').value='4'`);
+
   ev(`state.proposal=null; window.reqs=[]; window.finishQuote=null; socket.request=req=>{reqs.push(req); if(req.proposal)return new Promise(resolve=>finishQuote=resolve); return Promise.resolve({});}; window.pendingBuy=instantBuy('up')`);
   await waitFor(()=>ev('finishQuote!==null'));
   ev(`state.market='R_100'; finishQuote({proposal:{id:'q',contract_type:'DIGITOVER',ask_price:3}})`);

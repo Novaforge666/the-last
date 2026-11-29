@@ -437,10 +437,23 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .dashboard-emblem:after{inset:9%;border-style:dashed;animation:dashboard-orbit 28s linear infinite reverse}
 .living-mark{position:relative;display:block;width:100%;aspect-ratio:1;animation:dashboard-breathe 4s ease-in-out infinite}
 .living-mark img{display:block;width:100%;height:auto;border-radius:50%}
-.living-mark .logo-eye{position:absolute;left:39.8%;top:28.2%;width:20.4%;height:10.8%;transform:scaleY(0);transform-origin:center;animation:logo-blink 2s ease-in-out infinite;pointer-events:none}
+.living-mark .logo-eye{position:absolute;left:39.8%;top:28.2%;width:20.4%;height:10.8%;transform:scaleY(0);transform-origin:center;animation:logo-blink 7s ease-in-out infinite;pointer-events:none}
 @keyframes dashboard-orbit{to{transform:rotate(360deg)}}
 @keyframes dashboard-breathe{0%,100%{transform:scale(.94);filter:drop-shadow(0 0 8px rgba(250,204,21,.15))}50%{transform:scale(1.04);filter:drop-shadow(0 0 25px rgba(250,204,21,.6))}}
-@keyframes logo-blink{0%,22%,38%,46%,62%,100%{transform:scaleY(0)}27%,33%,51%,57%{transform:scaleY(1)}}
+/* One seven-second sequence: blink, a short analogue glitch, then star twinkle. */
+@keyframes logo-blink{0%,4%,12%,100%{transform:scaleY(0)}7%,8%{transform:scaleY(1)}}
+.living-mark .logo-stage{position:relative;display:block;width:100%;aspect-ratio:1;animation:logo-glitch-motion 7s steps(1,end) infinite}
+.living-mark .logo-stage:before,.living-mark .logo-stage:after{content:"";position:absolute;inset:0;background:url('/assets/tick-extinction-gold-outline.webp') center/100% 100% no-repeat;mix-blend-mode:screen;pointer-events:none;opacity:0;z-index:4}
+.living-mark .logo-stage:before{filter:sepia(1) saturate(7) hue-rotate(305deg);animation:logo-glitch-red 7s steps(1,end) infinite}
+.living-mark .logo-stage:after{filter:sepia(1) saturate(6) hue-rotate(130deg);animation:logo-glitch-cyan 7s steps(1,end) infinite}
+.living-mark .logo-static{position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:5;opacity:0;mix-blend-mode:screen;background:repeating-linear-gradient(0deg,transparent 0 2px,rgba(200,220,255,.4) 2px 3px,transparent 3px 5px);animation:logo-static 7s steps(1,end) infinite}
+.living-mark .logo-star{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.living-mark .logo-star path{fill:#fff4b0;opacity:0;transform-box:fill-box;transform-origin:center;filter:drop-shadow(0 0 8px #ffd35b);animation:logo-star-twinkle 7s ease-in-out infinite}
+@keyframes logo-glitch-motion{0%,14%,23%,100%{transform:translate(0,0)}15%{transform:translate(-1%,.15%)}17%{transform:translate(1%,-.15%)}19%{transform:translate(-.5%,0)}21%{transform:translate(.5%,.15%)}}
+@keyframes logo-glitch-red{0%,14%,23%,100%{opacity:0;clip-path:inset(0)}15%{opacity:.8;transform:translateX(-2%);clip-path:inset(24% 0 58%)}17%{opacity:.65;transform:translateX(2%);clip-path:inset(49% 0 38%)}19%{opacity:.75;transform:translateX(-1.5%);clip-path:inset(67% 0 20%)}21%{opacity:.7;transform:translateX(2%);clip-path:inset(33% 0 53%)}}
+@keyframes logo-glitch-cyan{0%,14%,23%,100%{opacity:0;clip-path:inset(0)}15%{opacity:.65;transform:translateX(1.5%);clip-path:inset(49% 0 38%)}17%{opacity:.8;transform:translateX(-2%);clip-path:inset(24% 0 58%)}19%{opacity:.7;transform:translateX(2%);clip-path:inset(33% 0 53%)}21%{opacity:.7;transform:translateX(-2%);clip-path:inset(67% 0 20%)}}
+@keyframes logo-static{0%,14%,23%,100%{opacity:0}15%,19%{opacity:.23}17%,21%{opacity:.1}}
+@keyframes logo-star-twinkle{0%,24%,40%,100%{opacity:0;transform:scale(.45)}28%,35%{opacity:1;transform:scale(1.15)}31%{opacity:.45;transform:scale(.7)}}
 /* A translucent copy of the gold artwork creates a steady, full-logo halo. */
 .living-mark .logo-aura{position:absolute;inset:0;background:url('/assets/tick-extinction-gold-outline-glow.png') center/100% 100% no-repeat;filter:blur(clamp(5px,1.2vw,10px));opacity:1;mix-blend-mode:screen;pointer-events:none}
 /* Gold glints follow the rising arrow, not the eye or the surrounding mark. */
@@ -458,7 +471,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .dashboard-grid button:hover{border-color:var(--acc-line);background:var(--panel-2);transform:translateY(-2px)}
 .dashboard-grid button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media(max-width:600px){#pane-dashboard{padding:16px 0 26px}.dashboard-welcome{min-height:0;padding:26px 22px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}.dashboard-welcome-copy{max-width:100%}.dashboard-emblem{position:relative;top:auto;right:auto;transform:none;align-self:center;width:min(80%,230px);opacity:1}.dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-grid button{min-height:70px;font-size:14px;padding:14px}.dashboard-actions{margin-top:25px}}
-@media(prefers-reduced-motion:reduce){.dashboard-grid button{transition:none}.dashboard-emblem:before,.dashboard-emblem:after,.living-mark,.living-mark .logo-eye,.living-mark .logo-arrow-trace,.living-mark .logo-arrow-spark{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.dashboard-grid button{transition:none}.dashboard-emblem:before,.dashboard-emblem:after,.living-mark,.living-mark .logo-stage,.living-mark .logo-stage:before,.living-mark .logo-stage:after,.living-mark .logo-static,.living-mark .logo-star path,.living-mark .logo-eye,.living-mark .logo-arrow-trace,.living-mark .logo-arrow-spark{animation:none!important}}
 .tabbar::-webkit-scrollbar{display:none}
 .tabbar-inner{
   max-width:1560px;margin:0 auto;display:flex;gap:5px;min-width:0;
@@ -2426,7 +2439,7 @@ body.bb-open #toasts{bottom:auto;top:10px}
           <span class="dashboard-eyebrow">TICK EXTINCTION · DASHBOARD</span>
           <h1 id="dashboardGreeting">Ah, another Tuesday, trader. Hi.</h1>
         </div>
-        <div class="dashboard-emblem" aria-hidden="true"><span class="living-mark"><img src="/assets/tick-extinction-gold-outline.webp" alt="" width="768" height="768"><span class="logo-aura" aria-hidden="true"></span><svg class="logo-arrow-glitter" viewBox="0 0 768 768" aria-hidden="true" focusable="false"><path class="logo-arrow-trace" pathLength="100" d="M270 539 L334 462 L363 487 L400 428 L438 460 L500 394"/><path class="logo-arrow-spark" d="M501 371 L504 383 L516 386 L504 389 L501 401 L498 389 L486 386 L498 383 Z"/><path class="logo-arrow-spark second" d="M438 443 L440 451 L448 453 L440 455 L438 463 L436 455 L428 453 L436 451 Z"/></svg><svg class="logo-eye" viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true"><path d="M0 25 Q50 -25 100 25 Q50 75 0 25Z" fill="#101010"/><path d="M4 25 Q50 32 96 25" fill="none" stroke="#f3b51c" stroke-width="3" stroke-linecap="round"/></svg></span></div>
+        <div class="dashboard-emblem" aria-hidden="true"><span class="living-mark"><span class="logo-stage"><img src="/assets/tick-extinction-gold-outline.webp" alt="" width="768" height="768"><span class="logo-aura" aria-hidden="true"></span><svg class="logo-arrow-glitter" viewBox="0 0 768 768" aria-hidden="true" focusable="false"><path class="logo-arrow-trace" pathLength="100" d="M270 539 L334 462 L363 487 L400 428 L438 460 L500 394"/><path class="logo-arrow-spark" d="M501 371 L504 383 L516 386 L504 389 L501 401 L498 389 L486 386 L498 383 Z"/><path class="logo-arrow-spark second" d="M438 443 L440 451 L448 453 L440 455 L438 463 L436 455 L428 453 L436 451 Z"/></svg><svg class="logo-eye" viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true"><path d="M0 25 Q50 -25 100 25 Q50 75 0 25Z" fill="#101010"/><path d="M4 25 Q50 32 96 25" fill="none" stroke="#f3b51c" stroke-width="3" stroke-linecap="round"/></svg><svg class="logo-star" viewBox="0 0 768 768" aria-hidden="true" focusable="false"><path d="M384 145 L388 166 L407 173 L388 180 L384 201 L380 180 L361 173 L380 166 Z"/></svg><span class="logo-static" aria-hidden="true"></span></span></span></div>
       </div>
       <div class="dashboard-actions">
         <h2 data-i18n="quickActions">Quick actions</h2>
@@ -2570,7 +2583,7 @@ body.bb-open #toasts{bottom:auto;top:10px}
             <!-- last digit prediction, like the reference -->
             <div class="mt-block mt-block-pred" id="barrierWrap">
               <div class="mt-pred-head"><span class="mt-block-t">Last Digit Prediction</span><span class="digit-key" aria-hidden="true"><span class="live">Live digit</span></span></div>
-              <div class="mt-digits" id="digitPick" role="radiogroup" aria-label="Barrier digit">
+              <div class="mt-digits" id="digitPick" role="group" aria-label="Barrier digit" aria-describedby="parityReferenceNote">
                 <button type="button" data-d="0"><b>0</b><s>—</s></button>
                 <button type="button" data-d="1"><b>1</b><s>—</s></button>
                 <button type="button" data-d="2"><b>2</b><s>—</s></button>
@@ -2582,6 +2595,7 @@ body.bb-open #toasts{bottom:auto;top:10px}
                 <button type="button" data-d="8"><b>8</b><s>—</s></button>
                 <button type="button" data-d="9"><b>9</b><s>—</s></button>
               </div>
+              <span class="mt-block-note hidden" id="parityReferenceNote">Reference only: Even/Odd trades depend on parity, not the selected digit. Past frequencies do not predict the next tick.</span>
               <span class="mt-block-note" id="digitPickHint">10.0% if digits are uniform</span>
               <select id="barrier" class="mt-hidden-selects" aria-hidden="true" tabindex="-1">
                 <option value="0">0</option><option value="1">1</option><option value="2">2</option>
@@ -5775,6 +5789,22 @@ function renderDigitPercents(current) {
   }
 }
 
+// Even/Odd contracts have no digit barrier. Keep a separate, visual-only
+// reference so choosing it cannot alter another contract's executable barrier.
+let parityReferenceDigit = null;
+function isParityTicket(ct) { return ct === "DIGITEVEN" || ct === "DIGITODD"; }
+
+function selectTicketDigit(d) {
+  if (!/^[0-9]$/.test(String(d))) return;
+  if (isParityTicket($id("ct").value)) {
+    parityReferenceDigit = String(d);
+    updateBarrierVisibility();
+    renderDigitHeat();
+    return;
+  }
+  setBarrierDigit(d);
+}
+
 function renderDigitHeat() {
   const host = $id("digitStrip");
   if (!host) return;
@@ -5785,8 +5815,10 @@ function renderDigitHeat() {
   const buffer = Markets.buf(sym);
   const newest = buffer.ticks[buffer.ticks.length - 1];
   const current = socket.status === "open" && buffer.live && marketIsTradable(sym) && newest ? newest.digit : null;
-  const picked = $id("barrier") ? $id("barrier").value : null;
-  const needPick = ["DIGITOVER", "DIGITUNDER", "DIGITMATCH", "DIGITDIFF"].indexOf($id("ct").value) >= 0;
+  const ct = $id("ct").value;
+  const parity = isParityTicket(ct);
+  const picked = parity ? parityReferenceDigit : ($id("barrier") ? $id("barrier").value : null);
+  const needPick = parity || BARRIER_CONTRACTS.includes(ct);
 
   /* Build the ten cells once, then only repaint their numbers. Rebuilding the
      DOM on every tick made the percentages flicker and was easy to mistake for
@@ -5802,11 +5834,11 @@ function renderDigitHeat() {
         '<span class="p">—</span><i class="pip"></i>';
       el.addEventListener("click", () => {
         const ct = $id("ct").value;
-        if (["DIGITOVER", "DIGITUNDER", "DIGITMATCH", "DIGITDIFF"].indexOf(ct) < 0) {
+        if (!isParityTicket(ct) && !BARRIER_CONTRACTS.includes(ct)) {
           toast("Barrier not used", CONTRACT_LABEL[ct] + " has no barrier digit.", "info");
           return;
         }
-        setBarrierDigit(d);
+        selectTicketDigit(d);
       });
       host.appendChild(el);
     }
@@ -5826,7 +5858,7 @@ function renderDigitHeat() {
     if (p) p.textContent = share != null ? share.toFixed(1) + "%" : "—";
     el.title = "Digit " + d + " · " + st.counts[d] + " of " + st.n + " ticks" +
       (isHot ? " · most frequent" : "") + (isCold ? " · least frequent" : "") +
-      (isCurrent ? " · latest live digit" : "") + (needPick ? " · click to use as barrier" : "");
+      (isCurrent ? " · latest live digit" : "") + (parity ? " · click to mark as reference only" : needPick ? " · click to use as barrier" : "");
     el.setAttribute("aria-label", el.title);
   }
   renderDigitPercents(current);
@@ -5836,7 +5868,7 @@ function setBarrierDigit(d) {
   const hidden = $id("barrier");
   if (!hidden) return;
   hidden.value = String(d);
-  $$("#digitPick button").forEach(b => b.classList.toggle("active", b.dataset.d === String(d)));
+  $$("#digitPick button").forEach(b => { const on = b.dataset.d === String(d); b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on)); });
   ticketDirty = true;
   updateBarrierVisibility();
   renderProposal();
@@ -6323,7 +6355,7 @@ function initTicket() {
   }
 
   const stakeInput = $id("stake");
-  $$("#digitPick button").forEach(b => b.addEventListener("click", () => setBarrierDigit(b.dataset.d)));
+  $$("#digitPick button").forEach(b => b.addEventListener("click", () => selectTicketDigit(b.dataset.d)));
 
   /* ‹ › walk the contract families */
   const prev = $id("mtLearnPrev");
@@ -6397,10 +6429,20 @@ function updateBarrierVisibility() {
   const sel = $id("ct");
   if (!sel) return;
   const ct = sel.value;
-  /* Even/Odd need no prediction; the grid stays for the contracts that do. */
-  const needs = ct === "DIGITOVER" || ct === "DIGITUNDER" || ct === "DIGITMATCH" || ct === "DIGITDIFF";
+  const parity = isParityTicket(ct);
+  const needs = BARRIER_CONTRACTS.includes(ct);
   const wrap = $id("barrierWrap");
-  if (wrap) wrap.classList.toggle("hidden", !needs);
+  if (wrap) wrap.classList.toggle("hidden", !needs && !parity);
+  const note = $id("parityReferenceNote");
+  if (note) note.classList.toggle("hidden", !parity);
+  const grid = $id("digitPick");
+  if (grid) grid.setAttribute("aria-label", parity ? "Reference digit; does not affect Even or Odd trades" : "Barrier digit");
+  const picked = parity ? parityReferenceDigit : $id("barrier").value;
+  $$("#digitPick button").forEach(b => {
+    const on = picked != null && b.dataset.d === String(picked);
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
   const hint = $id("barrierHint");
   if (!hint) return;
   if (ct === "DIGITOVER") hint.textContent = "Wins if the last digit is strictly greater than this barrier.";
@@ -11734,8 +11776,21 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:20px 0
 .hero-art:after{inset:12%;border-style:dashed;animation:orbit 28s linear infinite reverse}
 .hero-art .living-mark{position:relative;display:block;width:84%;aspect-ratio:1;mix-blend-mode:screen;filter:drop-shadow(0 0 18px rgba(250,204,21,.2));animation:mark-breathe 4s ease-in-out infinite}
 .hero-art .living-mark img{display:block;width:100%;height:auto;border-radius:50%}
-.hero-art .logo-eye{position:absolute;left:39.8%;top:28.2%;width:20.4%;height:10.8%;transform:scaleY(0);transform-origin:center;animation:logo-blink 2s ease-in-out infinite;pointer-events:none}
-@keyframes logo-blink{0%,22%,38%,46%,62%,100%{transform:scaleY(0)}27%,33%,51%,57%{transform:scaleY(1)}}
+.hero-art .logo-eye{position:absolute;left:39.8%;top:28.2%;width:20.4%;height:10.8%;transform:scaleY(0);transform-origin:center;animation:logo-blink 7s ease-in-out infinite;pointer-events:none}
+/* One seven-second sequence: blink, a short analogue glitch, then star twinkle. */
+@keyframes logo-blink{0%,4%,12%,100%{transform:scaleY(0)}7%,8%{transform:scaleY(1)}}
+.living-mark .logo-stage{position:relative;display:block;width:100%;aspect-ratio:1;animation:logo-glitch-motion 7s steps(1,end) infinite}
+.living-mark .logo-stage:before,.living-mark .logo-stage:after{content:"";position:absolute;inset:0;background:url('/assets/tick-extinction-gold-outline.webp') center/100% 100% no-repeat;mix-blend-mode:screen;pointer-events:none;opacity:0;z-index:4}
+.living-mark .logo-stage:before{filter:sepia(1) saturate(7) hue-rotate(305deg);animation:logo-glitch-red 7s steps(1,end) infinite}
+.living-mark .logo-stage:after{filter:sepia(1) saturate(6) hue-rotate(130deg);animation:logo-glitch-cyan 7s steps(1,end) infinite}
+.living-mark .logo-static{position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:5;opacity:0;mix-blend-mode:screen;background:repeating-linear-gradient(0deg,transparent 0 2px,rgba(200,220,255,.4) 2px 3px,transparent 3px 5px);animation:logo-static 7s steps(1,end) infinite}
+.living-mark .logo-star{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.living-mark .logo-star path{fill:#fff4b0;opacity:0;transform-box:fill-box;transform-origin:center;filter:drop-shadow(0 0 8px #ffd35b);animation:logo-star-twinkle 7s ease-in-out infinite}
+@keyframes logo-glitch-motion{0%,14%,23%,100%{transform:translate(0,0)}15%{transform:translate(-1%,.15%)}17%{transform:translate(1%,-.15%)}19%{transform:translate(-.5%,0)}21%{transform:translate(.5%,.15%)}}
+@keyframes logo-glitch-red{0%,14%,23%,100%{opacity:0;clip-path:inset(0)}15%{opacity:.8;transform:translateX(-2%);clip-path:inset(24% 0 58%)}17%{opacity:.65;transform:translateX(2%);clip-path:inset(49% 0 38%)}19%{opacity:.75;transform:translateX(-1.5%);clip-path:inset(67% 0 20%)}21%{opacity:.7;transform:translateX(2%);clip-path:inset(33% 0 53%)}}
+@keyframes logo-glitch-cyan{0%,14%,23%,100%{opacity:0;clip-path:inset(0)}15%{opacity:.65;transform:translateX(1.5%);clip-path:inset(49% 0 38%)}17%{opacity:.8;transform:translateX(-2%);clip-path:inset(24% 0 58%)}19%{opacity:.7;transform:translateX(2%);clip-path:inset(33% 0 53%)}21%{opacity:.7;transform:translateX(-2%);clip-path:inset(67% 0 20%)}}
+@keyframes logo-static{0%,14%,23%,100%{opacity:0}15%,19%{opacity:.23}17%,21%{opacity:.1}}
+@keyframes logo-star-twinkle{0%,24%,40%,100%{opacity:0;transform:scale(.45)}28%,35%{opacity:1;transform:scale(1.15)}31%{opacity:.45;transform:scale(.7)}}
 /* A translucent copy of the gold artwork creates a steady, full-logo halo. */
 .living-mark .logo-aura{position:absolute;inset:0;background:url('/assets/tick-extinction-gold-outline-glow.png') center/100% 100% no-repeat;filter:blur(clamp(5px,1.2vw,10px));opacity:1;mix-blend-mode:screen;pointer-events:none}
 /* Gold glints follow the rising arrow, not the eye or the surrounding mark. */
@@ -11865,7 +11920,7 @@ footer a{color:var(--muted)}
     </div>
 
     <div class="hero-art" aria-label="Tick Extinction emblem">
-      <span class="living-mark"><img src="/assets/tick-extinction-gold-outline.webp" alt="Tick Extinction logo" width="768" height="768"><span class="logo-aura" aria-hidden="true"></span><svg class="logo-arrow-glitter" viewBox="0 0 768 768" aria-hidden="true" focusable="false"><path class="logo-arrow-trace" pathLength="100" d="M270 539 L334 462 L363 487 L400 428 L438 460 L500 394"/><path class="logo-arrow-spark" d="M501 371 L504 383 L516 386 L504 389 L501 401 L498 389 L486 386 L498 383 Z"/><path class="logo-arrow-spark second" d="M438 443 L440 451 L448 453 L440 455 L438 463 L436 455 L428 453 L436 451 Z"/></svg><svg class="logo-eye" viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true"><path d="M0 25 Q50 -25 100 25 Q50 75 0 25Z" fill="#101010"/><path d="M4 25 Q50 32 96 25" fill="none" stroke="#f3b51c" stroke-width="3" stroke-linecap="round"/></svg></span>
+      <span class="living-mark"><span class="logo-stage"><img src="/assets/tick-extinction-gold-outline.webp" alt="Tick Extinction logo" width="768" height="768"><span class="logo-aura" aria-hidden="true"></span><svg class="logo-arrow-glitter" viewBox="0 0 768 768" aria-hidden="true" focusable="false"><path class="logo-arrow-trace" pathLength="100" d="M270 539 L334 462 L363 487 L400 428 L438 460 L500 394"/><path class="logo-arrow-spark" d="M501 371 L504 383 L516 386 L504 389 L501 401 L498 389 L486 386 L498 383 Z"/><path class="logo-arrow-spark second" d="M438 443 L440 451 L448 453 L440 455 L438 463 L436 455 L428 453 L436 451 Z"/></svg><svg class="logo-eye" viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true"><path d="M0 25 Q50 -25 100 25 Q50 75 0 25Z" fill="#101010"/><path d="M4 25 Q50 32 96 25" fill="none" stroke="#f3b51c" stroke-width="3" stroke-linecap="round"/></svg><svg class="logo-star" viewBox="0 0 768 768" aria-hidden="true" focusable="false"><path d="M384 145 L388 166 L407 173 L388 180 L384 201 L380 180 L361 173 L380 166 Z"/></svg><span class="logo-static" aria-hidden="true"></span></span></span>
       <span class="art-label" aria-hidden="true">Observe · Analyse · Navigate</span>
     </div>
   </header>

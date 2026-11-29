@@ -101,8 +101,21 @@ a{color:inherit}
 .hero-mark:after{inset:12%;border-style:dashed;animation:orbit 28s linear infinite reverse}
 .hero-mark .living-mark{position:relative;display:block;width:84%;aspect-ratio:1;mix-blend-mode:screen;animation:mark-breathe 4s ease-in-out infinite}
 .hero-mark .living-mark img{display:block;width:100%;height:auto;border-radius:50%}
-.hero-mark .logo-eye{position:absolute;left:39.8%;top:28.2%;width:20.4%;height:10.8%;transform:scaleY(0);transform-origin:center;animation:logo-blink 2s ease-in-out infinite;pointer-events:none}
-@keyframes logo-blink{0%,22%,38%,46%,62%,100%{transform:scaleY(0)}27%,33%,51%,57%{transform:scaleY(1)}}
+.hero-mark .logo-eye{position:absolute;left:39.8%;top:28.2%;width:20.4%;height:10.8%;transform:scaleY(0);transform-origin:center;animation:logo-blink 7s ease-in-out infinite;pointer-events:none}
+/* One seven-second sequence: blink, a short analogue glitch, then star twinkle. */
+@keyframes logo-blink{0%,4%,12%,100%{transform:scaleY(0)}7%,8%{transform:scaleY(1)}}
+.living-mark .logo-stage{position:relative;display:block;width:100%;aspect-ratio:1;animation:logo-glitch-motion 7s steps(1,end) infinite}
+.living-mark .logo-stage:before,.living-mark .logo-stage:after{content:"";position:absolute;inset:0;background:url('/assets/tick-extinction-gold-outline.webp') center/100% 100% no-repeat;mix-blend-mode:screen;pointer-events:none;opacity:0;z-index:4}
+.living-mark .logo-stage:before{filter:sepia(1) saturate(7) hue-rotate(305deg);animation:logo-glitch-red 7s steps(1,end) infinite}
+.living-mark .logo-stage:after{filter:sepia(1) saturate(6) hue-rotate(130deg);animation:logo-glitch-cyan 7s steps(1,end) infinite}
+.living-mark .logo-static{position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:5;opacity:0;mix-blend-mode:screen;background:repeating-linear-gradient(0deg,transparent 0 2px,rgba(200,220,255,.4) 2px 3px,transparent 3px 5px);animation:logo-static 7s steps(1,end) infinite}
+.living-mark .logo-star{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.living-mark .logo-star path{fill:#fff4b0;opacity:0;transform-box:fill-box;transform-origin:center;filter:drop-shadow(0 0 8px #ffd35b);animation:logo-star-twinkle 7s ease-in-out infinite}
+@keyframes logo-glitch-motion{0%,14%,23%,100%{transform:translate(0,0)}15%{transform:translate(-1%,.15%)}17%{transform:translate(1%,-.15%)}19%{transform:translate(-.5%,0)}21%{transform:translate(.5%,.15%)}}
+@keyframes logo-glitch-red{0%,14%,23%,100%{opacity:0;clip-path:inset(0)}15%{opacity:.8;transform:translateX(-2%);clip-path:inset(24% 0 58%)}17%{opacity:.65;transform:translateX(2%);clip-path:inset(49% 0 38%)}19%{opacity:.75;transform:translateX(-1.5%);clip-path:inset(67% 0 20%)}21%{opacity:.7;transform:translateX(2%);clip-path:inset(33% 0 53%)}}
+@keyframes logo-glitch-cyan{0%,14%,23%,100%{opacity:0;clip-path:inset(0)}15%{opacity:.65;transform:translateX(1.5%);clip-path:inset(49% 0 38%)}17%{opacity:.8;transform:translateX(-2%);clip-path:inset(24% 0 58%)}19%{opacity:.7;transform:translateX(2%);clip-path:inset(33% 0 53%)}21%{opacity:.7;transform:translateX(-2%);clip-path:inset(67% 0 20%)}}
+@keyframes logo-static{0%,14%,23%,100%{opacity:0}15%,19%{opacity:.23}17%,21%{opacity:.1}}
+@keyframes logo-star-twinkle{0%,24%,40%,100%{opacity:0;transform:scale(.45)}28%,35%{opacity:1;transform:scale(1.15)}31%{opacity:.45;transform:scale(.7)}}
 /* A translucent copy of the gold artwork creates a steady, full-logo halo. */
 .living-mark .logo-aura{position:absolute;inset:0;background:url('/assets/tick-extinction-gold-outline-glow.png') center/100% 100% no-repeat;filter:blur(clamp(5px,1.2vw,10px));opacity:1;mix-blend-mode:screen;pointer-events:none}
 /* Gold glints follow the rising arrow, not the eye or the surrounding mark. */
@@ -336,7 +349,7 @@ footer a:hover{color:var(--txt)}
       <a id="continueBtn" href="/">Continue to the terminal →</a>
     </div>
     </div>
-    <div class="hero-mark" aria-hidden="true"><span class="living-mark"><img src="/assets/tick-extinction-gold-outline.webp" alt="" width="768" height="768" /><span class="logo-aura" aria-hidden="true"></span><svg class="logo-arrow-glitter" viewBox="0 0 768 768" aria-hidden="true" focusable="false"><path class="logo-arrow-trace" pathLength="100" d="M270 539 L334 462 L363 487 L400 428 L438 460 L500 394"/><path class="logo-arrow-spark" d="M501 371 L504 383 L516 386 L504 389 L501 401 L498 389 L486 386 L498 383 Z"/><path class="logo-arrow-spark second" d="M438 443 L440 451 L448 453 L440 455 L438 463 L436 455 L428 453 L436 451 Z"/></svg><svg class="logo-eye" viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true"><path d="M0 25 Q50 -25 100 25 Q50 75 0 25Z" fill="#101010"/><path d="M4 25 Q50 32 96 25" fill="none" stroke="#f3b51c" stroke-width="3" stroke-linecap="round"/></svg></span></div>
+    <div class="hero-mark" aria-hidden="true"><span class="living-mark"><span class="logo-stage"><img src="/assets/tick-extinction-gold-outline.webp" alt="" width="768" height="768" /><span class="logo-aura" aria-hidden="true"></span><svg class="logo-arrow-glitter" viewBox="0 0 768 768" aria-hidden="true" focusable="false"><path class="logo-arrow-trace" pathLength="100" d="M270 539 L334 462 L363 487 L400 428 L438 460 L500 394"/><path class="logo-arrow-spark" d="M501 371 L504 383 L516 386 L504 389 L501 401 L498 389 L486 386 L498 383 Z"/><path class="logo-arrow-spark second" d="M438 443 L440 451 L448 453 L440 455 L438 463 L436 455 L428 453 L436 451 Z"/></svg><svg class="logo-eye" viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true"><path d="M0 25 Q50 -25 100 25 Q50 75 0 25Z" fill="#101010"/><path d="M4 25 Q50 32 96 25" fill="none" stroke="#f3b51c" stroke-width="3" stroke-linecap="round"/></svg><svg class="logo-star" viewBox="0 0 768 768" aria-hidden="true" focusable="false"><path d="M384 145 L388 166 L407 173 L388 180 L384 201 L380 180 L361 173 L380 166 Z"/></svg><span class="logo-static" aria-hidden="true"></span></span></span></div>
   </section>
 
   <!-- ================= features ================= -->

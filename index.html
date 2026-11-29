@@ -439,7 +439,14 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .living-mark .logo-eye{position:absolute;left:39.8%;top:28.2%;width:20.4%;height:10.8%;transform:scaleY(0);transform-origin:center;animation:logo-blink 2s ease-in-out infinite;pointer-events:none}
 @keyframes dashboard-orbit{to{transform:rotate(360deg)}}
 @keyframes dashboard-breathe{0%,100%{transform:scale(.94);filter:drop-shadow(0 0 8px rgba(250,204,21,.15))}50%{transform:scale(1.04);filter:drop-shadow(0 0 25px rgba(250,204,21,.6))}}
-@keyframes logo-blink{0%,70%,100%{transform:scaleY(0)}76%,89%{transform:scaleY(1)}}
+@keyframes logo-blink{0%,22%,38%,46%,62%,100%{transform:scaleY(0)}27%,33%,51%,57%{transform:scaleY(1)}}
+/* Gold glints follow the rising arrow, not the eye or the surrounding mark. */
+.logo-arrow-glitter{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.logo-arrow-trace{fill:none;stroke:#fff0a3;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:12 88;stroke-dashoffset:100;opacity:0;filter:drop-shadow(0 0 6px #ffc126);animation:arrow-glint 3s ease-in-out infinite}
+.logo-arrow-spark{fill:#fff3b0;opacity:0;transform-box:fill-box;transform-origin:center;filter:drop-shadow(0 0 8px #ffca28);animation:arrow-sparkle 3s ease-in-out infinite}
+.logo-arrow-spark.second{animation-delay:.7s}
+@keyframes arrow-glint{0%,5%,92%,100%{opacity:0}14%,70%{opacity:.95}85%{opacity:0}5%{stroke-dashoffset:100}85%,100%{stroke-dashoffset:0}}
+@keyframes arrow-sparkle{0%,45%,78%,100%{opacity:0;transform:scale(.35)}60%{opacity:1;transform:scale(1)}70%{opacity:.65;transform:scale(.7)}}
 .dashboard-actions{margin:32px 0}
 .dashboard-actions h2{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
 .dashboard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -448,7 +455,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .dashboard-grid button:hover{border-color:var(--acc-line);background:var(--panel-2);transform:translateY(-2px)}
 .dashboard-grid button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media(max-width:600px){#pane-dashboard{padding:16px 0 26px}.dashboard-welcome{min-height:0;padding:26px 22px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}.dashboard-welcome-copy{max-width:100%}.dashboard-emblem{position:relative;top:auto;right:auto;transform:none;align-self:center;width:min(80%,230px);opacity:1}.dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-grid button{min-height:70px;font-size:14px;padding:14px}.dashboard-actions{margin-top:25px}}
-@media(prefers-reduced-motion:reduce){.dashboard-grid button{transition:none}.dashboard-emblem:before,.dashboard-emblem:after,.living-mark,.living-mark .logo-eye{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.dashboard-grid button{transition:none}.dashboard-emblem:before,.dashboard-emblem:after,.living-mark,.living-mark .logo-eye,.living-mark .logo-arrow-trace,.living-mark .logo-arrow-spark{animation:none!important}}
 .tabbar::-webkit-scrollbar{display:none}
 .tabbar-inner{
   max-width:1560px;margin:0 auto;display:flex;gap:5px;min-width:0;
@@ -2410,7 +2417,7 @@ body.bb-open #toasts{bottom:auto;top:10px}
           <span class="dashboard-eyebrow">TICK EXTINCTION · DASHBOARD</span>
           <h1 id="dashboardGreeting">Ah, another Tuesday, trader. Hi.</h1>
         </div>
-        <div class="dashboard-emblem" aria-hidden="true"><span class="living-mark"><img src="/assets/tick-extinction-mark.webp" alt="" width="768" height="768"><svg class="logo-eye" viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true"><path d="M0 25 Q50 -25 100 25 Q50 75 0 25Z" fill="#101010"/><path d="M4 25 Q50 32 96 25" fill="none" stroke="#e9ae18" stroke-width="3" stroke-linecap="round"/></svg></span></div>
+        <div class="dashboard-emblem" aria-hidden="true"><span class="living-mark"><img src="/assets/tick-extinction-mark.webp" alt="" width="768" height="768"><svg class="logo-arrow-glitter" viewBox="0 0 768 768" aria-hidden="true" focusable="false"><path class="logo-arrow-trace" pathLength="100" d="M270 539 L334 462 L363 487 L400 428 L438 460 L500 394"/><path class="logo-arrow-spark" d="M501 371 L504 383 L516 386 L504 389 L501 401 L498 389 L486 386 L498 383 Z"/><path class="logo-arrow-spark second" d="M438 443 L440 451 L448 453 L440 455 L438 463 L436 455 L428 453 L436 451 Z"/></svg><svg class="logo-eye" viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true"><path d="M0 25 Q50 -25 100 25 Q50 75 0 25Z" fill="#101010"/><path d="M4 25 Q50 32 96 25" fill="none" stroke="#e9ae18" stroke-width="3" stroke-linecap="round"/></svg></span></div>
       </div>
       <div class="dashboard-actions">
         <h2 data-i18n="quickActions">Quick actions</h2>
@@ -11677,7 +11684,14 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:20px 0
 .hero-art .living-mark{position:relative;display:block;width:84%;aspect-ratio:1;mix-blend-mode:screen;filter:drop-shadow(0 0 18px rgba(250,204,21,.2));animation:mark-breathe 4s ease-in-out infinite}
 .hero-art .living-mark img{display:block;width:100%;height:auto;border-radius:50%}
 .hero-art .logo-eye{position:absolute;left:39.8%;top:28.2%;width:20.4%;height:10.8%;transform:scaleY(0);transform-origin:center;animation:logo-blink 2s ease-in-out infinite;pointer-events:none}
-@keyframes logo-blink{0%,70%,100%{transform:scaleY(0)}76%,89%{transform:scaleY(1)}}
+@keyframes logo-blink{0%,22%,38%,46%,62%,100%{transform:scaleY(0)}27%,33%,51%,57%{transform:scaleY(1)}}
+/* Gold glints follow the rising arrow, not the eye or the surrounding mark. */
+.logo-arrow-glitter{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.logo-arrow-trace{fill:none;stroke:#fff0a3;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:12 88;stroke-dashoffset:100;opacity:0;filter:drop-shadow(0 0 6px #ffc126);animation:arrow-glint 3s ease-in-out infinite}
+.logo-arrow-spark{fill:#fff3b0;opacity:0;transform-box:fill-box;transform-origin:center;filter:drop-shadow(0 0 8px #ffca28);animation:arrow-sparkle 3s ease-in-out infinite}
+.logo-arrow-spark.second{animation-delay:.7s}
+@keyframes arrow-glint{0%,5%,92%,100%{opacity:0}14%,70%{opacity:.95}85%{opacity:0}5%{stroke-dashoffset:100}85%,100%{stroke-dashoffset:0}}
+@keyframes arrow-sparkle{0%,45%,78%,100%{opacity:0;transform:scale(.35)}60%{opacity:1;transform:scale(1)}70%{opacity:.65;transform:scale(.7)}}
 .hero-art .art-label{position:absolute;bottom:5%;color:#c8aa4d;font:700 9px var(--mono);letter-spacing:.22em;text-transform:uppercase}
 @keyframes orbit{to{transform:rotate(360deg)}}
 @keyframes mark-breathe{0%,100%{transform:scale(.94);filter:drop-shadow(0 0 12px rgba(250,204,21,.18))}50%{transform:scale(1.04);filter:drop-shadow(0 0 30px rgba(250,204,21,.6))}}
@@ -11798,7 +11812,7 @@ footer a{color:var(--muted)}
     </div>
 
     <div class="hero-art" aria-label="Tick Extinction emblem">
-      <span class="living-mark"><img src="/assets/tick-extinction-mark.webp" alt="Tick Extinction logo" width="768" height="768"><svg class="logo-eye" viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true"><path d="M0 25 Q50 -25 100 25 Q50 75 0 25Z" fill="#101010"/><path d="M4 25 Q50 32 96 25" fill="none" stroke="#e9ae18" stroke-width="3" stroke-linecap="round"/></svg></span>
+      <span class="living-mark"><img src="/assets/tick-extinction-mark.webp" alt="Tick Extinction logo" width="768" height="768"><svg class="logo-arrow-glitter" viewBox="0 0 768 768" aria-hidden="true" focusable="false"><path class="logo-arrow-trace" pathLength="100" d="M270 539 L334 462 L363 487 L400 428 L438 460 L500 394"/><path class="logo-arrow-spark" d="M501 371 L504 383 L516 386 L504 389 L501 401 L498 389 L486 386 L498 383 Z"/><path class="logo-arrow-spark second" d="M438 443 L440 451 L448 453 L440 455 L438 463 L436 455 L428 453 L436 451 Z"/></svg><svg class="logo-eye" viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true"><path d="M0 25 Q50 -25 100 25 Q50 75 0 25Z" fill="#101010"/><path d="M4 25 Q50 32 96 25" fill="none" stroke="#e9ae18" stroke-width="3" stroke-linecap="round"/></svg></span>
       <span class="art-label" aria-hidden="true">Observe · Analyse · Navigate</span>
     </div>
   </header>

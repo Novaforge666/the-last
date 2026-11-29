@@ -21,7 +21,7 @@ function open(url, seen) {
   const welcome = new JSDOM(iframe.srcdoc).window.document;
   check('welcome features the original large animated emblem', !!welcome.querySelector('.hero-art img[src="/assets/tick-extinction-mark.webp"]') && welcome.querySelector('style').textContent.includes('mark-breathe'));
   check('embedded welcome logo includes a two-second blinking eye', !!welcome.querySelector('.hero-art .living-mark .logo-eye') && /\.hero-art \.logo-eye\{[^}]*animation:logo-blink 2s/.test(welcome.querySelector('style').textContent));
-  check('embedded welcome holds the blink visibly in each cycle', welcome.querySelector('style').textContent.includes('76%,89%{transform:scaleY(1)}'));
+  check('embedded welcome has sequential blinks and animated gold arrow glints', welcome.querySelector('style').textContent.includes('27%,33%,51%,57%{transform:scaleY(1)}') && !!welcome.querySelector('.hero-art .logo-arrow-glitter .logo-arrow-trace') && welcome.querySelectorAll('.hero-art .logo-arrow-spark').length === 2 && welcome.querySelector('style').textContent.includes('animation:arrow-glint 3s'));
   check('welcome greeting and reduced motion support are present', welcome.body.textContent.includes('Welcome to Tick Extinction') && welcome.querySelector('style').textContent.includes('prefers-reduced-motion'));
   const signup = welcome.querySelector('a[href="https://home.deriv.com/dashboard/signup?lang=en"]');
   check('embedded welcome retains official Deriv sign-up', signup && signup.target==='_blank' && signup.relList.contains('noopener') && signup.relList.contains('noreferrer'));

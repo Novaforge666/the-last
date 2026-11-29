@@ -152,7 +152,7 @@ async function waitFor(fn, timeoutMs) {
   check('catalogue refresh defers changes to focused selector',ev(`document.getElementById('headerMarket').dataset.pendingRefresh==='1'`));
   ev(`document.getElementById('headerMarket').blur()`);
   check('focused selector refreshes on blur',ev(`!document.getElementById('headerMarket').dataset.pendingRefresh && document.querySelector('#headerMarket option[value="frxEURUSD"]').textContent==='Euro Dollar'`));
-  ev(`window.resolveOld=null; window.catalogCount=0; socket.request=()=>{catalogCount++; return catalogCount===1 ? new Promise(resolve=>resolveOld=resolve) : Promise.resolve({active_symbols:[{symbol:'newSym',display_name:'New session',market:'forex'}]})}`);
+  ev(`window.resolveOld=null; window.catalogCount=0; socket.request=req=>{if(!req.active_symbols)return Promise.resolve({proposal:{id:'test',ask_price:1,payout:2}});catalogCount++; return catalogCount===1 ? new Promise(resolve=>resolveOld=resolve) : Promise.resolve({active_symbols:[{symbol:'newSym',display_name:'New session',market:'forex'}]})}`);
   const old = ev('loadMarketCatalog()');
   ev(`socket.generation++; resolveOld({active_symbols:[{symbol:'oldSym',display_name:'Stale session',market:'forex'}]})`);
   await old;

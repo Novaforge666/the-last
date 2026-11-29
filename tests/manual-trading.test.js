@@ -121,11 +121,11 @@ async function waitFor(fn, timeoutMs) {
   await ev('batch');
   check('late quote batch cannot overwrite a changed ticket', ev(`state.proposal===null && state.proposalAlt===null`));
   // Let the queued refresh complete on the current parameters.
-  ev(`socket.request=req=>Promise.resolve({proposal:{id:'new',contract_type:req.contract_type,ask_price:req.amount,payout:7}})`);
+  ev(`ticketPreviewAt=0;socket.request=req=>Promise.resolve({proposal:{id:'new',contract_type:req.contract_type,ask_price:req.amount,payout:7}})`);
   await sleep(100);
   check('queued refresh displays only the current ticket quote', ev(`state.proposal && state.proposal.__request===JSON.stringify(ticketRequestFor('DIGITOVER')) && Number(state.proposal.ask_price)===5`));
 
-  ev(`document.getElementById('barrier').value='9'; state.proposal=null; state.proposalAlt=null;
+  ev(`ticketPreviewAt=0;document.getElementById('barrier').value='9'; state.proposal=null; state.proposalAlt=null;
       socket.request=req=>req.contract_type==='DIGITOVER' ? Promise.reject({code:'InvalidBarrier',message:'Invalid barrier'}) : Promise.resolve({proposal:{id:'valid-under',contract_type:req.contract_type,ask_price:req.amount,payout:6,spot:12.34}});
       window.partialBatch=refreshProposal(true)`);
   await ev('partialBatch');
@@ -197,6 +197,15 @@ async function waitFor(fn, timeoutMs) {
   check('signal prefill updates direction buttons and selected barrier', ev(`document.getElementById('btnBuy').dataset.dir==='DIGITMATCH' && document.getElementById('btnBuyAlt').dataset.dir==='DIGITDIFF' && document.getElementById('barrier').value==='7' && document.querySelector('#digitPick button.active').dataset.d==='7'`));
   ev(`document.getElementById('ct').value='DIGITOVER'; document.getElementById('barrier').value='4'; state.stake=1;`);
 
+  // Painting ticks must not secretly request another forced quote: that used to
+  // bypass the preview limiter and continued even while Analysis was open.
+  ev(`window.paintScheduleCalls=[];scheduleProposal=force=>paintScheduleCalls.push(force);state.tab='analysis';renderTickPanel(state.market)`);
+  check('painting a tick never schedules a forced proposal',ev(`paintScheduleCalls.length===0`));
+  ev(`Markets.push('R_50',{epoch:1999999995,quote:'10.0001',pip_size:4})`);
+  check('hidden manual ticket does not schedule previews on live ticks',ev(`paintScheduleCalls.length===0`));
+  ev(`state.tab='manual';Markets.push('R_50',{epoch:1999999996,quote:'10.0002',pip_size:4})`);
+  check('visible ticket schedules one non-forced refresh per tick',ev(`paintScheduleCalls.length===1 && !paintScheduleCalls[0]`));
+
   // Live ticket previews are unnecessary while bots run, and are paced when idle.
   ev(`clearTimeout(proposalDebounce);state.tab='manual';state.bot.running=false;DBots.running=false;state.bot.tradeInFlight=false;state.bot.pendingContract=null;DBots.pending=null;proposalBackoffUntil=0;ticketPreviewAt=0;ticketDirty=true;window.previewReqs=[];socket.request=req=>{previewReqs.push(req);return Promise.resolve({proposal:{id:'preview',contract_type:req.contract_type,ask_price:1,payout:2}})}`);
   await ev(`refreshProposal()`);
@@ -211,7 +220,22 @@ async function waitFor(fn, timeoutMs) {
   ev(`state.tab='manual';ticketPreviewAt=0;socket.request=req=>{previewReqs.push(req);return Promise.reject({code:'RateLimit',message:'You have reached the rate limit for proposal.'})}`);await ev(`refreshProposal(true)`);
   check('preview rate limit starts backoff without a retry storm',ev(`previewReqs.length===4 && proposalBackoffRemaining()>14000`));
   await ev(`refreshProposal(true)`);check('backoff blocks forced preview refreshes',ev(`previewReqs.length===4`));
-  ev(`clearTimeout(proposalDebounce);proposalBackoffUntil=0;proposalRateStrikes=0;proposalRateLast=0`);
+  ev(`clearTimeout(proposalDebounce);proposalDebounce=null;proposalBackoffUntil=0;proposalRateStrikes=0;proposalRateLast=0;ticketPreviewAt=0;ticketDirty=true;window.previewReqs=[];socket.request=req=>{previewReqs.push(req);return Promise.resolve({proposal:{id:'p',ask_price:1,payout:2}})}`);
+  await ev(`refreshProposal(true)`); await ev(`refreshProposal(true)`);
+  check('rapid forced preview changes are also paced', ev(`previewReqs.length===2 && ticketDirty`));
+  ev(`clearTimeout(proposalDebounce);proposalDebounce=null; state.proposal=null;state.proposalAlt=null;window.limitReqs=[];window.savedToast=toast;window.rateNotices=[];toast=(title,msg)=>rateNotices.push({title,msg});socket.request=req=>{limitReqs.push(req);return Promise.reject({code:'RateLimit',message:'You have reached the rate limit for proposal.'})}`);
+  await ev(`instantBuy('up')`);
+  check('manual proposal limit starts shared backoff without sending a buy',ev(`limitReqs.length===1 && !limitReqs.some(r=>r.buy) && proposalBackoffRemaining()>29000 && rateNotices.some(n=>n.title==='Pricing paused')`));
+  await ev(`instantBuy('up')`);await ev(`quickTrade({def:{type:'DIGITMATCH',barrier:7,label:'Matches 7'}},null)`);
+  check('manual and quick pricing honor the same active backoff',ev(`limitReqs.length===1 && !limitReqs.some(r=>r.buy)`));
+  ev(`proposalBackoffUntil=0;proposalRateStrikes=0;proposalRateLast=0;window.rateNotices=[]`);
+  await ev(`quickTrade({def:{type:'DIGITMATCH',barrier:7,label:'Matches 7'}},null)`);
+  check('quick proposal limits activate backoff and never submit a buy',ev(`limitReqs.length===2 && proposalBackoffRemaining()>29000 && !limitReqs.some(r=>r.buy) && rateNotices.some(n=>n.title==='Pricing paused')`));
+  ev(`window.rateNotices=[];socket.emit('error',{label:'quick proposal',code:'RateLimit',message:'rate limit for proposal'});`);
+  check('quick proposal limit does not also create a generic API popup',ev(`rateNotices.length===0`));
+  ev(`socket._lastErrToast=0;socket.emit('error',{label:'quick buy',code:'RateLimit',message:'rate limit for buy'});`);
+  check('buy errors are not hidden by proposal popup suppression',ev(`rateNotices.some(n=>n.title==='Deriv API')`));
+  ev(`toast=savedToast;clearTimeout(proposalDebounce);proposalDebounce=null;proposalBackoffUntil=0;proposalRateStrikes=0;proposalRateLast=0;`);
 
   ev(`window.reqs=[]; state.proposal=null; state.bot.running=true; state.bot.tradeInFlight=false; state.bot.pendingContract=null;
       DBots.running=true; DBots.pending=null; DBots.signalTradeInFlight=false; DBots.tradeInFlight=false;

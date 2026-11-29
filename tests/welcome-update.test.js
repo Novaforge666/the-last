@@ -19,10 +19,11 @@ function open(url, seen) {
   const iframe = doc.querySelector('#tfWelcome iframe');
   check('welcome source restores valid closing script tags', iframe && !iframe.srcdoc.includes('<\\/script>') && iframe.srcdoc.includes('</script>'));
   const welcome = new JSDOM(iframe.srcdoc).window.document;
-  check('welcome features the original large animated emblem', !!welcome.querySelector('.hero-art img[src="/assets/tick-extinction-mark.webp"]') && welcome.querySelector('style').textContent.includes('mark-breathe'));
+  check('welcome features the original large animated emblem', !!welcome.querySelector('.hero-art img[src="/assets/tick-extinction-red-eye.webp"]') && welcome.querySelector('style').textContent.includes('mark-breathe'));
   check('embedded welcome logo includes a two-second blinking eye', !!welcome.querySelector('.hero-art .living-mark .logo-eye') && /\.hero-art \.logo-eye\{[^}]*animation:logo-blink 2s/.test(welcome.querySelector('style').textContent));
   check('embedded welcome has sequential blinks and animated gold arrow glints', welcome.querySelector('style').textContent.includes('27%,33%,51%,57%{transform:scaleY(1)}') && !!welcome.querySelector('.hero-art .logo-arrow-glitter .logo-arrow-trace') && welcome.querySelectorAll('.hero-art .logo-arrow-spark').length === 2 && welcome.querySelector('style').textContent.includes('animation:arrow-glint 3s'));
-  check('embedded welcome includes the steady golden halo', !!welcome.querySelector('.hero-art .living-mark .logo-aura[aria-hidden="true"]') && welcome.querySelector('style').textContent.includes("background:url('/assets/tick-extinction-glow.png')"));
+  check('embedded welcome includes the steady golden halo', !!welcome.querySelector('.hero-art .living-mark .logo-aura[aria-hidden="true"]') && welcome.querySelector('style').textContent.includes("background:url('/assets/tick-extinction-red-eye-glow.png')"));
+  check('welcome header and emblem use the red-eyed logo', welcome.querySelector('.logo img').getAttribute('src') === '/assets/tick-extinction-red-eye.webp' && welcome.querySelector('.hero-art .logo-eye path[stroke]').getAttribute('stroke') === '#ff483d');
   check('welcome greeting and reduced motion support are present', welcome.body.textContent.includes('Welcome to Tick Extinction') && welcome.querySelector('style').textContent.includes('prefers-reduced-motion'));
   const signup = welcome.querySelector('a[href="https://home.deriv.com/dashboard/signup?lang=en"]');
   check('embedded welcome retains official Deriv sign-up', signup && signup.target==='_blank' && signup.relList.contains('noopener') && signup.relList.contains('noreferrer'));
@@ -74,6 +75,7 @@ function open(url, seen) {
   const dismissed = w.eval('handleOAuthCallback()');
   await Promise.resolve();
   check('successful OAuth displays Tuesday greeting and watermark', !!adoc.querySelector('#tfAuthLoading .tf-auth-watermark') && adoc.querySelector('#tfAuthGreeting').textContent === 'Ah, another Tuesday, trader. Hi.');
+  check('OAuth watermark and loading vector have red eyes', adoc.querySelector('#tfAuthLoading .tf-auth-watermark').getAttribute('src') === '/assets/tick-extinction-red-eye.webp' && adoc.querySelectorAll('#tfAuthLoading .tf-auth-eye').length === 2);
   w.eval(`updateOAuthGreeting({nickname:'<img src=x onerror=alert(1)>'})`);
   check('nickname is displayed as text, not HTML', adoc.querySelector('#tfAuthGreeting').textContent.includes('<img') && !adoc.querySelector('#tfAuthGreeting img'));
   w.eval('updateOAuthGreeting({})');

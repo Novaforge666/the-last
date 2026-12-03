@@ -39,7 +39,7 @@ html.tf-landing{overflow:hidden}
 
 </style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="dark light" />
+<meta name="color-scheme" content="dark" />
 <meta name="theme-color" content="#070707" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -2402,103 +2402,8 @@ body.bb-open #toasts{bottom:auto;top:10px}
 .tabpane#pane-analysis .cols{flex:0 0 auto;align-items:start}
 .tabpane#pane-analysis .cols > .stack-12{overflow:visible;overscroll-behavior:auto}
 .tabpane#pane-analysis .tbl-scroll{max-height:none!important;overflow-y:hidden!important}
-
-/* Usability layer: clearer hierarchy and comfortable, consistent controls. */
-:root{--dim:#a0a0aa;--line:#303036;--line-2:#3b3b43;--line-3:#585861}
-html[data-theme="light"]{--dim:#4f5b6a;--muted:#4a5665;--line:#d6dbe1;--line-2:#c7ced7;--line-3:#9ba6b3;--acc:#805b00;--acc-2:#6f4f00;--acc-dim:#705000;--warn:#8b4200;--up:#08743b;--down:#ad2720;--blue:#075c9b}
-body{font-size:14px;line-height:1.55}
-.skip-link{position:fixed;top:8px;left:8px;z-index:10001;padding:12px 16px;background:var(--acc);color:var(--acc-ink);border-radius:10px;font-weight:700;transform:translateY(-150%)}
-.skip-link:focus{transform:translateY(0)}
-:where(button,a,input,select,textarea,[role="button"],[tabindex="0"]):focus-visible{outline:3px solid var(--acc);outline-offset:3px}
-input:focus,select:focus{background:var(--bg-2);border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
-html[data-theme="light"] .btn.danger{color:#a7201b}
-html[data-theme="light"] .badge.real{color:#a7201b}
-.btn,.tab,.icon-btn,.user-menu-toggle,.modal button,.seg button,.mt-step,.mt-dir,.mt-drawer-tab,.mt-drawer-x,.mt-digits button,.market-retry{min-height:44px}
-.icon-btn,.user-menu-toggle,.mt-step,.mt-drawer-x,.seg button,.mt-arrow,.mt-rail button,.mt-digi{min-width:44px}
-.mt-arrow,.mt-rail button{width:44px;height:44px}
-.mt-trade-name,.mt-tabs button,.mt-digi{min-height:44px}
-.mt-stepper-row{grid-template-columns:44px minmax(0,1fr) 44px}
-.mt-amount input{width:100%;max-width:150px;padding:8px 2px}
-#pane-dbots button,.bl-pop button{min-width:44px;min-height:44px}
-.bl-switch{width:44px;height:44px}
-.bl-switch i{top:50%;margin-top:-7px}
-input[type=number],input[type=text],input[type=password],select{min-height:44px}
-button:disabled{cursor:not-allowed}
-button:not(:disabled):active{filter:brightness(.92)}
-.btn,.tab,.seg button,.dashboard-grid button{transition:background .16s ease,border-color .16s ease,color .16s ease,transform .12s ease,box-shadow .16s ease}
-.topbar-inner{padding:10px 16px;gap:14px}
-.brand .logo{width:38px;height:38px}
-.brand-txt strong{font-size:15px}
-.acct{padding:6px 10px;gap:10px}
-.tabbar{padding:6px 14px 8px}
-.tabbar-inner{gap:4px;padding:4px;border-color:var(--line);border-radius:14px;background:var(--bg-2);box-shadow:none}
-.tab{padding:10px 16px;border-color:transparent;font-size:13px}
-.tab.active{box-shadow:0 3px 12px rgba(0,0,0,.14)}
-.wrap{padding-left:16px;padding-right:16px}
-.panel{border-color:var(--line);box-shadow:var(--shadow)}
-.panel-head{gap:10px}
-label.field > span.lbl{font-family:var(--sans);font-size:12px;letter-spacing:.02em;font-weight:600;text-transform:none;color:var(--muted)}
-.hint,.tiny{font-size:12px}
-.dashboard-welcome{min-height:210px;border-color:var(--line-2);padding:32px 38px}
-.dashboard-eyebrow{color:var(--acc);font-family:var(--sans);letter-spacing:.12em}
-.dashboard-actions h2{font-family:var(--sans);font-size:14px;letter-spacing:0;text-transform:none;color:var(--txt)}
-.dashboard-grid{gap:12px}
-.dashboard-grid button{min-height:82px;padding:18px 20px;font-family:var(--sans);font-size:15px}
-.dashboard-grid button::after{content:"↗";font-size:16px;color:var(--muted)}
-.dashboard-grid button:first-child{border-color:var(--acc-line);background:linear-gradient(120deg,var(--acc-soft),var(--panel))}
-.dashboard-grid button:first-child::after{color:var(--acc)}
-html[data-theme="light"] .toast{background:#fff;color:#12151a}
-html[data-theme="light"] .toast.err b,html[data-theme="light"] .log .ln.err .msgt,html[data-theme="light"] .log .ln.loss .msgt{color:#a7201b}
-html[data-theme="light"] .log .msgt,html[data-theme="light"] .log .ln.buy .msgt{color:#263342}
-html[data-theme="light"] .log .ln.sys .msgt{color:#075c9b}
-.log .ts{color:var(--dim)}
-.blk:not(.blk-run) > .blk-h{background:#2860e8}
-#pane-dbots .bl-journal{min-height:44px}
-.blk-run .blk-empty{color:#bccbdf}
-.bl-run-btn:not(:disabled){background:#00745a;border-color:#00644d}
-html[data-theme="light"] .bl-speed-txt .v{color:#08743b}
-.dbots-item-pick{flex:1;min-width:0;display:flex;align-items:flex-start;gap:10px;border:0;padding:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
-html[data-theme="light"] .banner.warn{color:#96500d}
-html[data-theme="light"] .banner.err{color:#a7201b}
-.mobile-ticket-link{display:none}
-.inline-feedback{display:block;color:var(--warn);font-size:12px;line-height:1.4;margin-top:6px}
-.inline-feedback:empty{display:none}
-[aria-invalid="true"]{border-color:var(--danger)!important;box-shadow:0 0 0 2px rgba(239,68,68,.14)}
-#botSettingsProblem:not(:empty),#buyHint{line-height:1.45}
-.mt-quote-meta,.mt-block-note{line-height:1.45}
-.modal{max-height:calc(100dvh - 32px);overflow-y:auto}
-#toasts{max-width:calc(100vw - 24px)}
-@media(max-width:860px){
-  .topbar-inner{padding:8px 12px;gap:8px}
-  .brand .logo{width:34px;height:34px}
-  .wrap{padding-left:12px;padding-right:12px}
-  .tabbar{padding:4px 8px 6px}
-  .tabbar-inner{scrollbar-width:thin}
-  .tabbar::after{content:"Swipe for more →";display:block;text-align:right;padding:2px 6px 0;color:var(--muted);font-size:10px;line-height:1.2}
-  .tab{min-height:44px;padding:9px 14px}
-  .dashboard-welcome{padding:24px;min-height:0}
-  .dashboard-emblem{width:min(48%,155px)}
-  .dashboard-actions{margin:24px 0}
-  .dashboard-grid{gap:9px}
-  .dashboard-grid button{min-height:72px;padding:14px;font-size:14px}
-  input[type=number],input[type=text],input[type=password],select{font-size:16px}
-  .bl-rail-tools button{flex-basis:44px;height:44px}
-  #pane-dbots .bl-run-btn,#pane-dbots .bl-stop-btn{height:44px}
-  #pane-dbots .bl-journal{height:44px;min-height:44px}
-  .mt-chart-head{flex-wrap:wrap}
-  .mt-digi-strip{grid-template-columns:repeat(5,minmax(0,1fr))}
-  #stripSeg{max-width:100%;flex-wrap:wrap}
-  .mt-side .mt-mini{display:block}
-  .mobile-ticket-link{display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 10px;border:1px solid var(--acc-line);border-radius:12px;background:var(--acc-soft);color:var(--acc);font-size:13px;font-weight:700;text-decoration:none}
-  .mt-ticketcard{scroll-margin-top:200px}
-  .mt-drawer-tab{bottom:max(16px,env(safe-area-inset-bottom))}
-}
-@media(max-width:420px){.brand-txt strong{font-size:13px}.acct{gap:6px}.topbar-inner{gap:6px}.btn.sm{padding-left:10px;padding-right:10px}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
-
 </style>
 
-<a class="skip-link" href="#workspace">Skip to workspace</a>
 <!-- =============================  TOP BAR  ============================= -->
 <div class="app-navigation">
 <header class="topbar">
@@ -2573,10 +2478,10 @@ html[data-theme="light"] .banner.err{color:#a7201b}
   </section>
 </aside>
 
-<main class="wrap" id="workspace" tabindex="-1">
+<div class="wrap">
 
   <!-- Global banner: connection / login / errors -->
-  <div id="globalBanner" role="status" aria-live="polite" class="banner info hidden" style="margin-top:12px"></div>
+  <div id="globalBanner" class="banner info hidden" style="margin-top:12px"></div>
 
   <!-- Dashboard: a quiet starting point for the six workspaces. -->
   <section class="tabpane active" id="pane-dashboard" role="tabpanel">
@@ -2606,7 +2511,6 @@ html[data-theme="light"] .banner.err{color:#a7201b}
   <!-- MANUAL TRADE (chart workspace + ticket + position grid)            -->
   <!-- ================================================================== -->
   <section class="tabpane" id="pane-manual" role="tabpanel">
-    <a class="mobile-ticket-link" href="#tradeTicket">Jump to trade ticket ↓</a>
     <div class="mt">
 
       <!-- ---------- Chart workspace ---------- -->
@@ -2640,9 +2544,9 @@ html[data-theme="light"] .banner.err{color:#a7201b}
 
         <div class="mt-canvas-wrap">
           <div class="mt-rail">
-            <button data-zoom="in" title="Zoom in" aria-label="Zoom in">+</button>
-            <button data-zoom="out" title="Zoom out" aria-label="Zoom out">−</button>
-            <button data-zoom="reset" title="Fit" aria-label="Fit chart">⌖</button>
+            <button data-zoom="in" title="Zoom in">+</button>
+            <button data-zoom="out" title="Zoom out">−</button>
+            <button data-zoom="reset" title="Fit">⌖</button>
           </div>
           <canvas id="chart" aria-label="Live tick chart"></canvas>
           <div class="mt-price-tag" id="priceTag">—</div>
@@ -2675,7 +2579,7 @@ html[data-theme="light"] .banner.err{color:#a7201b}
       <!-- ---------- Ticket + compact analysis ---------- -->
       <div class="mt-side">
 
-        <div class="panel mt-ticketcard" id="tradeTicket" tabindex="-1">
+        <div class="panel mt-ticketcard">
           <div class="mt-trade-head">
             <button class="mt-arrow" id="mtLearnPrev" type="button" aria-label="Previous trade type">‹</button>
             <button class="mt-trade-name" id="btnPickContract" type="button" title="Choose a contract type">
@@ -2762,12 +2666,11 @@ html[data-theme="light"] .banner.err{color:#a7201b}
             <div class="mt-stepper-row">
               <button class="mt-step" type="button" data-step="-1" aria-label="Decrease stake">−</button>
               <label class="mt-amount">
-                <input type="number" id="stake" value="10" min="0.35" step="0.35" inputmode="decimal" aria-label="Trade amount in account currency" aria-describedby="stakeFeedback" />
+                <input type="number" id="stake" value="10" min="0.35" step="0.35" inputmode="decimal" aria-label="Stake in USD" />
                 <span id="stakeUnit">USD</span>
               </label>
               <button class="mt-step" type="button" data-step="1" aria-label="Increase stake">+</button>
             </div>
-            <span class="inline-feedback" id="stakeFeedback" role="status" aria-live="polite"></span>
             <span class="seg mt-chips" id="stakeSeg">
               <button type="button" data-stake="1">1</button>
               <button type="button" data-stake="5">5</button>
@@ -2855,7 +2758,7 @@ html[data-theme="light"] .banner.err{color:#a7201b}
 
     <div class="mt-drawer-back" id="mtDrawerBack"></div>
 
-    <aside class="mt-drawer" id="mtDrawer" aria-hidden="true" inert aria-label="Open contract and recent trades">
+    <aside class="mt-drawer" id="mtDrawer" aria-hidden="true" aria-label="Open contract and recent trades">
       <header class="mt-drawer-head">
         <h3>Positions &amp; trades</h3>
         <div class="spacer"></div>
@@ -2973,8 +2876,7 @@ html[data-theme="light"] .banner.err{color:#a7201b}
               </label>
               <label class="field">
                 <span class="lbl">Stake (account currency)</span>
-                <input type="number" id="botStake" value="1" min="0.35" step="0.35" inputmode="decimal" aria-describedby="botStakeFeedback" />
-                <span class="inline-feedback" id="botStakeFeedback" aria-live="polite"></span>
+                <input type="number" id="botStake" value="1" min="0.35" step="0.35" inputmode="decimal" />
               </label>
               <label class="field auto-fixed-setting">
                 <span class="lbl">Duration (ticks)</span>
@@ -2982,12 +2884,11 @@ html[data-theme="light"] .banner.err{color:#a7201b}
               </label>
               <label class="field">
                 <span class="lbl">Take profit (account currency)</span>
-                <input type="number" id="botTP" value="10" min="0" step="0.5" inputmode="decimal" aria-describedby="botLimitFeedback" />
+                <input type="number" id="botTP" value="10" min="0" step="0.5" inputmode="decimal" />
               </label>
               <label class="field">
                 <span class="lbl">Stop loss (account currency)</span>
-                <input type="number" id="botSL" value="10" min="0" step="0.5" inputmode="decimal" aria-describedby="botLimitFeedback" />
-                <span class="inline-feedback" id="botLimitFeedback" aria-live="polite"></span>
+                <input type="number" id="botSL" value="10" min="0" step="0.5" inputmode="decimal" />
               </label>
               <label class="field">
                 <span class="lbl">Max consecutive losses</span>
@@ -3233,7 +3134,7 @@ html[data-theme="light"] .banner.err{color:#a7201b}
 
           <button class="bl-risk" id="dbotsRisk" type="button" title="What this runner can and cannot do">⚠ Risk Disclaimer</button>
 
-          <button class="bl-ai" id="dbotsAi" title="Show what the runner understood" aria-label="AI: Explain this bot">
+          <button class="bl-ai" id="dbotsAi" title="Show what the runner understood" aria-label="Explain this bot">
             <span>AI</span>
           </button>
         </div>
@@ -3456,7 +3357,7 @@ html[data-theme="light"] .banner.err{color:#a7201b}
             <span class="tiny dim">from the selected window</span>
           </div>
           <div class="panel-body tight">
-            <div class="tbl-scroll" tabindex="0" role="region" aria-label="Over and Under probability table" style="max-height:360px;overflow-y:auto">
+            <div class="tbl-scroll" style="max-height:360px;overflow-y:auto">
               <table>
                 <thead>
                   <tr><th>Barrier</th><th class="num">Over %</th><th class="num">Under %</th>
@@ -3473,7 +3374,7 @@ html[data-theme="light"] .banner.err{color:#a7201b}
             <span class="tiny dim">from the selected window</span>
           </div>
           <div class="panel-body tight">
-            <div class="tbl-scroll" tabindex="0" role="region" aria-label="Matches and Differs probability table" style="max-height:360px;overflow-y:auto">
+            <div class="tbl-scroll" style="max-height:360px;overflow-y:auto">
               <table>
                 <thead>
                   <tr><th>Digit</th><th class="num">Matches %</th><th class="num">Differs %</th>
@@ -3598,10 +3499,10 @@ html[data-theme="light"] .banner.err{color:#a7201b}
       <div class="panel-head" id="sigFamilyHead">
         <h3>Entry points — <span id="sigMarketName">Volatility 50 Index</span></h3>
         <div class="spacer"></div>
-        <span class="seg" id="sigFamilySeg" role="group" aria-label="Entry point family">
-          <button data-fam="overunder" class="active" type="button" aria-pressed="true">Over / Under</button>
-          <button data-fam="matches" type="button" aria-pressed="false">Matches / Differs</button>
-          <button data-fam="evenodd" type="button" aria-pressed="false">Even / Odd</button>
+        <span class="seg" id="sigFamilySeg" role="tablist" aria-label="Entry point family">
+          <button data-fam="overunder" class="active" type="button">Over / Under</button>
+          <button data-fam="matches" type="button">Matches / Differs</button>
+          <button data-fam="evenodd" type="button">Even / Odd</button>
         </span>
         <span class="tiny dim" id="sigUpdated">—</span>
       </div>
@@ -3665,7 +3566,7 @@ html[data-theme="light"] .banner.err{color:#a7201b}
       <span class="mono tiny hidden" id="footApp">app —</span>
     </div>
   </footer>
-</main>
+</div>
 
 
 <!-- =============================  MODAL  ============================= -->
@@ -3971,26 +3872,22 @@ function setBanner(kind, html) {
 }
 
 let modalResolve = null;
-let modalPreviousFocus = null;
 function confirmDialog(title, body, okLabel, danger) {
   // Do not replace another unresolved confirmation (which could strand it).
   if (modalResolve) { toast("Confirmation already open", "Finish the current confirmation first.", "warn"); return Promise.resolve(false); }
   return new Promise(resolve => {
     modalResolve = resolve;
-    modalPreviousFocus = document.activeElement;
     $("#modalTitle").textContent = title;
     $("#modalBody").innerHTML = body;
     const ok = $("#modalOk");
     ok.textContent = okLabel || "Confirm";
     ok.className = "btn sm " + (danger ? "danger" : "primary");
     $("#modalBack").classList.remove("hidden");
-    $("#modalCancel").focus();
+    ok.focus();
   });
 }
 function closeModal(val) {
   $("#modalBack").classList.add("hidden");
-  if (modalPreviousFocus && modalPreviousFocus.isConnected && !modalPreviousFocus.disabled) modalPreviousFocus.focus();
-  modalPreviousFocus = null;
   if (modalResolve) { const r = modalResolve; modalResolve = null; r(!!val); }
 }
 $("#modalCancel").addEventListener("click", () => closeModal(false));
@@ -3998,21 +3895,6 @@ $("#modalOk").addEventListener("click", () => closeModal(true));
 $("#modalBack").addEventListener("click", e => { if (e.target.id === "modalBack") closeModal(false); });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !$("#modalBack").classList.contains("hidden")) closeModal(false);
-});
-
-// Keep keyboard focus inside the active dialog. Escape never confirms an action.
-document.addEventListener("keydown", e => {
-  const visible = ["modalBack", "accountPickBack", "ctPickBack"].map(id => $id(id)).find(el => el && !el.classList.contains("hidden"));
-  if (!visible) return;
-  if (e.key === "Escape" && visible.id === "accountPickBack") { e.preventDefault(); disconnectFromAccountPicker(); return; }
-  if (e.key === "Escape" && visible.id === "ctPickBack") { e.preventDefault(); closeContractPicker(); return; }
-  if (e.key !== "Tab") return;
-  const controls = Array.from(visible.querySelectorAll('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]'))
-    .filter(el => !el.closest(".hidden") && el.getClientRects().length);
-  if (!controls.length) { e.preventDefault(); return; }
-  const first = controls[0], last = controls[controls.length - 1];
-  if (e.shiftKey && (document.activeElement === first || !visible.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
-  else if (!e.shiftKey && (document.activeElement === last || !visible.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
 });
 
 /* ---------------------------------------------------------------------------
@@ -4495,7 +4377,6 @@ const PKCE_STATE_KEY = "tickforge.pkce.state";
 
 let accountPickResolve = null; // open Options-account picker promise, if any
 let accountPickMode = "login";
-let accountPickPreviousFocus = null;
 
 function isPat(token) {
   return /^pat_[A-Za-z0-9_-]{8,}$/.test(String(token || "").trim());
@@ -4770,8 +4651,6 @@ function makeOptionsProvider(accountId, kind) {
 function disconnectFromAccountPicker() {
   if (accountPickMode === "switch") {
     $id("accountPickBack").classList.add("hidden");
-    if (accountPickPreviousFocus && accountPickPreviousFocus.isConnected && !accountPickPreviousFocus.disabled) accountPickPreviousFocus.focus();
-    accountPickPreviousFocus = null;
     if (accountPickResolve) { const r = accountPickResolve; accountPickResolve = null; r(null); }
     return;
   }
@@ -4786,7 +4665,6 @@ function disconnectFromAccountPicker() {
 function showAccountPicker(accounts, opts) {
   if (accountPickResolve) return Promise.resolve(null);
   opts = opts || {};
-  accountPickPreviousFocus = document.activeElement;
   accountPickMode = opts.switching ? "switch" : "login";
   const back = $id("accountPickBack"), list = $id("accountPickList");
   $id("accountPickTitle").textContent = opts.switching ? "Switch Options account" : "Choose Options account";
@@ -4802,13 +4680,11 @@ function showAccountPicker(accounts, opts) {
     button.disabled = current;
     button.addEventListener("click", () => {
       back.classList.add("hidden");
-      accountPickPreviousFocus = null;
       if (accountPickResolve) { const resolve = accountPickResolve; accountPickResolve = null; resolve(account); }
     });
     list.appendChild(button);
   });
   back.classList.remove("hidden");
-  $id("accountPickDisconnect").focus();
   return new Promise(resolve => { accountPickResolve = resolve; });
 }
 
@@ -5354,8 +5230,6 @@ function renderReadout() {
 }
 
 function renderBalance() {
-  const unit = $id("stakeUnit");
-  if (unit && state.ticketMode !== "payout") unit.textContent = state.currency || "USD";
   const b = $("#balance");
   if (state.auth && state.balance != null) {
     b.textContent = num(state.balance).toFixed(2);
@@ -6569,7 +6443,7 @@ function setStake(v, opts) {
   if (!el) return;
   const stake = Math.max(0.35, Math.round(num(v, 1) * 100) / 100);
   state.stake = stake;
-  if (!(opts && opts.quiet)) { el.value = stake.toFixed(2); const note = $id("stakeFeedback"); if (note) note.textContent = ""; }
+  if (!(opts && opts.quiet)) el.value = stake.toFixed(2);
   $$("#stakeSeg button").forEach(b => b.classList.toggle("active", Math.abs(Number(b.dataset.stake) - stake) < 0.001));
   ticketDirty = true;
   renderProposal();
@@ -6614,9 +6488,8 @@ function renderContractPicker() {
 function openContractPicker() {
   renderContractPicker();
   $id("ctPickBack").classList.remove("hidden");
-  $id("ctPickCancel").focus();
 }
-function closeContractPicker() { $id("ctPickBack").classList.add("hidden"); $id("btnPickContract").focus(); }
+function closeContractPicker() { $id("ctPickBack").classList.add("hidden"); }
 
 function initTicket() {
   /* stake chips + the −/+ steppers beside the amount */
@@ -6652,7 +6525,6 @@ function initTicket() {
   $$("#mtTabs button").forEach(b => b.addEventListener("click", () => {
     const mode = b.dataset.mt;
     if (mode === state.ticketMode) return;
-    $id("stakeFeedback").textContent = "";
     state.ticketMode = mode;
     $$("#mtTabs button").forEach(x => x.classList.toggle("active", x === b));
     const unit = $id("stakeUnit");
@@ -6664,7 +6536,7 @@ function initTicket() {
       /* the field now shows a payout target, the stake stays what it was */
       if (p) stakeInput.value = Number(num(p.payout)).toFixed(2);
     } else {
-      if (unit) unit.textContent = state.currency || "USD";
+      if (unit) unit.textContent = "USD";
       if (chips) chips.classList.remove("hidden");
       stakeInput.value = Number(num(state.stake, 10)).toFixed(2);
     }
@@ -6684,13 +6556,8 @@ function initTicket() {
       }
     };
     // Keep the executable stake in step while typing; don't move the cursor.
-    const amountFeedback = () => {
-      const v = Number(stakeInput.value);
-      const adjusted = state.ticketMode === "stake" && (stakeInput.value.trim() === "" || !Number.isFinite(v) || v < 0.35);
-      $id("stakeFeedback").textContent = adjusted ? "Minimum stake is 0.35. The ticket currently uses 0.35." : "";
-    };
-    stakeInput.addEventListener("input", () => { if (state.ticketMode === "stake") commitAmount(true); amountFeedback(); });
-    stakeInput.addEventListener("change", () => { commitAmount(false); amountFeedback(); });
+    stakeInput.addEventListener("input", () => { if (state.ticketMode === "stake") commitAmount(true); });
+    stakeInput.addEventListener("change", () => commitAmount(false));
     stakeInput.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); commitAmount(false); } });
   }
 
@@ -7160,7 +7027,6 @@ function mtDrawerOpen(open) {
   if (back) back.classList.toggle("show", on);
   if (tab) tab.setAttribute("aria-expanded", on ? "true" : "false");
   drawer.setAttribute("aria-hidden", on ? "false" : "true");
-  drawer.inert = !on;
   document.body.classList.toggle("drawer-open", on);
   if (on) renderOpenContract();
 }
@@ -7562,7 +7428,7 @@ $$("#sigFamilySeg button").forEach(btn => btn.addEventListener("click", () => {
   state.scan = [];
   renderScan([]);
   $("#scanStatus").textContent = "Not scanned for this family yet.";
-  $$("#sigFamilySeg button").forEach(b => { b.classList.toggle("active", b === btn); b.setAttribute("aria-pressed", String(b === btn)); });
+  $$("#sigFamilySeg button").forEach(b => b.classList.toggle("active", b === btn));
   computeSignals();
 }));
 
@@ -8107,15 +7973,6 @@ function validateBotSettings() {
   const startBtn = $("#btnBotStart");
   if (!startBtn) return;
   const stake = num(stakeEl ? stakeEl.value : 1, 0);
-  const stakeProblem = stake < 0.35 ? "Stake must be at least 0.35." : (state.balance != null && stake > num(state.balance) ? "Stake is above your balance." : "");
-  if (stakeEl) stakeEl.setAttribute("aria-invalid", String(!!stakeProblem));
-  $id("botStakeFeedback").textContent = stakeProblem;
-  const needsLimits = $("#botStrategy").value === "auto_scan";
-  const tpInvalid = needsLimits && num($("#botTP").value) <= 0;
-  const slInvalid = needsLimits && num($("#botSL").value) <= 0;
-  $("#botTP").setAttribute("aria-invalid", String(tpInvalid));
-  $("#botSL").setAttribute("aria-invalid", String(slInvalid));
-  $id("botLimitFeedback").textContent = tpInvalid || slInvalid ? "Auto scan needs a positive take profit and stop loss." : "";
   let problem = "";
   if (!state.auth) problem = "Log in to Deriv to run a bot.";
   if (state.accountSwitching) problem = "Account switch in progress. Trading is paused.";
@@ -11349,15 +11206,13 @@ const DBots = {
           (CONTRACT_LABEL[c.contract] || c.contract || "—") +
           (BARRIER_CONTRACTS.includes(c.contract) ? " " + c.barrier : "");
       } catch (_) {}
-      return '<div class="dbots-item' + (rec.id === this.selectedId ? " active" : "") + '">' +
-        '<button type="button" class="dbots-item-pick" data-id="' + esc(rec.id) + '">' +
-          '<i class="dot-tag" aria-hidden="true"></i>' +
-          "<span style='min-width:0'>" +
-            '<span class="nm" style="display:block">' + esc(rec.name) + "</span>" +
-            '<span class="sub" style="display:block">' + esc(summary) + "</span>" +
-          "</span>" +
-        '</button>' +
-        '<button class="del" data-del="' + esc(rec.id) + '" title="Remove this bot" aria-label="Remove ' + esc(rec.name) + '">✕</button>' +
+      return '<div class="dbots-item' + (rec.id === this.selectedId ? " active" : "") + '" data-id="' + esc(rec.id) + '" role="button" tabindex="0">' +
+        '<i class="dot-tag"></i>' +
+        "<div style='min-width:0'>" +
+          '<div class="nm">' + esc(rec.name) + "</div>" +
+          '<div class="sub">' + esc(summary) + "</div>" +
+        "</div>" +
+        '<button class="del" data-del="' + esc(rec.id) + '" title="Remove this bot" aria-label="Remove this bot">✕</button>' +
       "</div>";
     }).join("");
     host.querySelectorAll("[data-id]").forEach(el => {
@@ -11366,6 +11221,7 @@ const DBots = {
         if (e.target.closest("[data-del]")) return;
         pick();
       });
+      el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
     });
     host.querySelectorAll("[data-del]").forEach(btn => {
       btn.addEventListener("click", e => { e.stopPropagation(); this.remove(btn.dataset.del); });
@@ -12084,7 +11940,6 @@ function initTheme() {
   });
 }
 initTheme();
-window.addEventListener("storage", e => { if (e.key === THEME_KEY && (e.newValue === "light" || e.newValue === "dark")) applyTheme(e.newValue); });
 initLanguage();
 
 </script>
@@ -12101,7 +11956,7 @@ initLanguage();
 <style>
 :root{
   --bg:#070707;--panel:#111;--panel-2:#171717;--line:#1f1f1f;--line-2:#2a2a2a;
-  --txt:#fff;--muted:#a1a1aa;--dim:#a0a0aa;
+  --txt:#fff;--muted:#a1a1aa;--dim:#6b6b74;
   --acc:#facc15;--acc-ink:#0a0a0a;--acc-soft:rgba(250,204,21,.12);--acc-line:rgba(250,204,21,.34);
   --up:#22c55e;--down:#ef4444;
   --display:"Syne","Inter",system-ui,sans-serif;
@@ -12256,15 +12111,6 @@ footer a{color:var(--muted)}
   .digits{gap:4px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-
-html[data-theme="light"]{--bg:#f5f6f8;--panel:#fff;--panel-2:#edf0f4;--line:#d6dbe1;--line-2:#c7ced7;--txt:#12151a;--muted:#505c6b;--dim:#586473;--acc:#986b00;--acc-ink:#fff;--acc-soft:rgba(152,107,0,.1);--acc-line:rgba(152,107,0,.38);--up:#087f47;--down:#bd2b24}
-html[data-theme="light"] .hero-art .living-mark{mix-blend-mode:normal}
-html[data-theme="light"] .welcome-note{color:#785500}
-.theme-landing{min-width:44px;min-height:44px;border:1px solid var(--line-2);border-radius:999px;background:var(--panel);color:var(--txt);font:600 12px var(--sans);cursor:pointer}
-.btn{min-height:44px}
-:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
-@media(max-width:560px){.nav-links{gap:8px}.logo{font-size:14px}}
-
 </style>
 </head>
 <body>
@@ -12272,7 +12118,6 @@ html[data-theme="light"] .welcome-note{color:#785500}
   <nav>
     <a class="logo" href="#top"><img src="/assets/tick-extinction-gold-outline.webp" alt=""><span>Tick <b>Extinction</b></span></a>
     <div class="nav-links">
-      <button class="theme-landing" id="landingTheme" type="button" aria-label="Switch theme">☼</button>
       <a class="hide-m" href="#features">Features</a>
       <a class="hide-m" href="#how">How it works</a>
       <a class="hide-m" href="#risk">Risk</a>
@@ -12382,11 +12227,6 @@ html[data-theme="light"] .welcome-note{color:#785500}
 
 <script>
 (function(){
-  var themeButton=document.getElementById('landingTheme');
-  function setLandingTheme(v){document.documentElement.setAttribute('data-theme',v);themeButton.textContent=v==='light'?'☾':'☼';themeButton.setAttribute('aria-label',v==='light'?'Switch to dark theme':'Switch to light theme');}
-  var theme;try{theme=localStorage.getItem('tickforge.theme.v1')}catch(_){}
-  if(!theme)theme=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';setLandingTheme(theme);
-  themeButton.addEventListener('click',function(){var v=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';setLandingTheme(v);try{localStorage.setItem('tickforge.theme.v1',v)}catch(_){}});
   var dg=document.getElementById('digits'),price=document.getElementById('price'),line=document.getElementById('line');
   if(!dg||!price||!line)return;
   var cells=[],i;

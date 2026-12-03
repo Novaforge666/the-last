@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="dark" />
+<meta name="color-scheme" content="dark light" />
 <meta name="theme-color" content="#070707" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -36,7 +36,7 @@
 :root{
   --bg:#070707; --bg-2:#0a0a0a; --panel:#111111; --panel-2:#171717; --panel-3:#1e1e1e;
   --line:#1f1f1f; --line-2:#2a2a2a; --line-3:#3a3a3a;
-  --txt:#ffffff; --muted:#a1a1aa; --dim:#6b6b74;
+  --txt:#ffffff; --muted:#a1a1aa; --dim:#a0a0aa;
   --acc:#facc15; --acc-2:#fde047; --acc-dim:#a16207; --acc-ink:#0a0a0a;
   --acc-soft:rgba(250,204,21,.12); --acc-line:rgba(250,204,21,.34);
   --up:#22c55e; --down:#ef4444; --blue:#38bdf8; --purple:#a78bfa;
@@ -289,6 +289,16 @@ footer a:hover{color:var(--txt)}
 @media (prefers-reduced-motion:reduce){
   *{animation:none !important;transition:none !important}
 }
+
+html[data-theme="light"]{--bg:#f5f6f8;--bg-2:#fff;--panel:#fff;--panel-2:#edf0f4;--panel-3:#e2e7ed;--line:#d6dbe1;--line-2:#c7ced7;--line-3:#9ba6b3;--txt:#12151a;--muted:#505c6b;--dim:#586473;--acc:#805b00;--acc-2:#704f00;--acc-ink:#fff;--acc-soft:rgba(152,107,0,.1);--acc-line:rgba(152,107,0,.38);--up:#087f47}
+html[data-theme="light"] .hero-mark .living-mark{mix-blend-mode:normal}
+html[data-theme="light"] .welcome-note{color:#785500}
+html[data-theme="light"] .signedin a{color:#087f47}
+.theme-landing{min-width:44px;min-height:44px;border:1px solid var(--line-2);border-radius:999px;background:var(--panel);color:var(--txt);font:600 12px var(--sans);cursor:pointer}
+.top .ghost,.btn{min-height:44px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+@media(max-width:380px){.top{flex-wrap:wrap}.top .ghost{margin-left:auto}}
+
 </style>
 </head>
 <body>
@@ -302,6 +312,7 @@ footer a:hover{color:var(--txt)}
       <b>Tick<em> Extinction</em></b>
     </a>
     <div class="sp"></div>
+    <button class="theme-landing" id="landingTheme" type="button" aria-label="Switch theme">☼</button>
     <a class="ghost" href="/?app=1">Open terminal</a>
   </header>
 
@@ -469,6 +480,12 @@ footer a:hover{color:var(--txt)}
 
 <script>
 (function () {
+  var themeButton = document.getElementById("landingTheme");
+  function setLandingTheme(v) { document.documentElement.setAttribute("data-theme", v); themeButton.textContent = v === "light" ? "☾" : "☼"; themeButton.setAttribute("aria-label", v === "light" ? "Switch to dark theme" : "Switch to light theme"); }
+  var theme; try { theme = localStorage.getItem("tickforge.theme.v1"); } catch (_) {}
+  if (!theme) theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  setLandingTheme(theme);
+  themeButton.addEventListener("click", function () { var next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light"; setLandingTheme(next); try { localStorage.setItem("tickforge.theme.v1", next); } catch (_) {} });
   /* Year, without pulling in a library. */
   var y = document.getElementById("yr");
   if (y) y.textContent = String(new Date().getFullYear());

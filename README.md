@@ -356,9 +356,3 @@ balance.
 ### Simulated integration tests
 
 Run `cd tests && npm ci && npm test` with Node.js 22.22.2 or newer in the 22.x line (or a jsdom-supported newer release). The tests cover dynamic market discovery, signal-driven bots, market data, tab controls and manual-order safety with a simulated WebSocket; they do not connect to Deriv or place real trades.
-
-## Usability and device testing
-
-The terminal keeps its existing horizontal, scrollable navigation, trading flows and bot controls. On smaller screens the Manual Trade workspace includes a shortcut to the ticket; the market selector remains in the chart above it. The theme preference is shared by the terminal and welcome pages. Inline messages explain the existing stake adjustment and Auto Bot validation; they do not alter trading rules.
-
-See [UX-TEST-CHECKLIST.md](UX-TEST-CHECKLIST.md) for phone, tablet, desktop, keyboard, theme and demo-only checks. The automated tests mock Deriv and do not verify live execution.

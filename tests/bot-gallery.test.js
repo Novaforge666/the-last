@@ -92,6 +92,38 @@ async function waitFor(fn){for(let i=0;i<200;i++){if(fn())return true;await slee
  }
  ev(`document.getElementById('botStrategy').value='evenodd';renderStrategyParams();document.getElementById('botContract').value='DIGITOVER';renderStrategyParams()`);
  check('incompatible Auto Bot strategy and contract is blocked with an explanation',ev(`validateBotSettings().includes('Even or Odd') && document.getElementById('btnBotStart').disabled && document.getElementById('botSettingsProblem').textContent.includes('Even or Odd')`));
+ // Quote requests must be sent before synchronous journal rendering, but
+ // stopping while the quote is pending must still prevent any purchase.
+ ev(`window.timing=[];window.origReq=socket.request;window.origLog=pushLog;window.origDBLog=DBots.log;
+     socket.request=req=>{if(req.proposal){timing.push('quote');return new Promise(resolve=>window.releaseQuote=resolve)};timing.push('buy');return Promise.resolve({})};
+     pushLog=(kind,msg)=>{timing.push('journal')};
+     state.bot.running=true;state.bot.runId=900;state.bot.nextStake=1;state.bot.tradeInFlight=true;state.bot.pendingContract=null;
+     window.speedRun=placeBotTrade({strategy:'streak',market:'R_50',contract:'DIGITOVER',ticks:1,barrier:3},{reason:'test'}).catch(()=>{});`);
+ check('Auto Bot sends quote before journal rendering',ev(`timing[0]==='quote' && timing[1]==='journal'`));
+ ev(`state.bot.running=false;releaseQuote({proposal:{id:'q',ask_price:1}})`);await ev('speedRun');
+ check('fast Auto Bot quote still cannot buy after stop',ev(`!timing.includes('buy')`));
+ ev(`timing=[];DBots.log=()=>timing.push('journal');DBots.cfg=DBots.parse(DBots.template('direct').xml);DBots.running=true;DBots.runId=901;DBots.purchaseContract='DIGITOVER';
+     window.speedRun=DBots.placeTrade(1,'test').catch(()=>{});`);
+ check('DBot sends quote before journal rendering',ev(`timing[0]==='quote' && timing[1]==='journal'`));
+ ev(`DBots.running=false;releaseQuote({proposal:{id:'q',ask_price:1}})`);await ev('speedRun');
+ check('fast DBot quote still cannot buy after stop',ev(`!timing.includes('buy')`));
+ ev(`socket.request=origReq;pushLog=origLog;DBots.log=origDBLog;`);
+ // Acknowledged buys must start their settlement watcher before rendering,
+ // so browser work does not delay the next safe opportunity to trade.
+ ev(`socket.request=origReq;pushLog=origLog;DBots.log=origDBLog;
+     window.origStream=socket.stream;window.origShow=showBotPurchase;window.origTxRender=DBots.renderTransactions;
+     window.speedOrder=[];socket.request=req=>Promise.resolve(req.proposal?{proposal:{id:'q',ask_price:1}}:{buy:{contract_id:999,buy_price:1,payout:2}});
+     socket.stream=()=>{speedOrder.push('watch');return Promise.resolve()};showBotPurchase=()=>speedOrder.push('purchase-render');
+     state.bot.running=true;state.bot.runId=902;state.bot.nextStake=1;state.bot.tradeInFlight=true;state.bot.pendingContract=null;state.bot.subscriptions=[];
+     window.speedRun=placeBotTrade({strategy:'streak',market:'R_50',contract:'DIGITOVER',ticks:1,barrier:3},{reason:'test'});`);
+ await ev('speedRun');
+ check('Auto Bot starts settlement watch before purchase rendering',ev(`speedOrder.indexOf('watch')>=0 && speedOrder.indexOf('watch')<speedOrder.indexOf('purchase-render') && state.bot.pendingContract===999`));
+ ev(`state.bot.running=false;state.bot.pendingContract=null;speedOrder=[];DBots.renderTransactions=()=>speedOrder.push('ledger-render');
+     DBots.cfg=DBots.parse(DBots.template('direct').xml);DBots.running=true;DBots.runId=903;DBots.purchaseContract='DIGITOVER';DBots.pending=null;
+     window.speedRun=DBots.placeTrade(1,'test');`);
+ await ev('speedRun');
+ check('DBot records purchase and starts watch before rendering',ev(`DBots.txs[0].id===999 && DBots.pending===999 && speedOrder.indexOf('watch')>=0 && speedOrder.indexOf('watch')<speedOrder.indexOf('purchase-render') && speedOrder.indexOf('watch')<speedOrder.indexOf('ledger-render')`));
+ ev(`DBots.running=false;DBots.pending=null;socket.request=origReq;socket.stream=origStream;showBotPurchase=origShow;DBots.renderTransactions=origTxRender;`);
  check('no unexpected page script errors',errors.length===0);
  console.log(`\n${passed} passed, ${failed} failed`);dom.window.close();process.exit(failed?1:0);
 })().catch(e=>{console.error(e);dom.window.close();process.exit(1)});

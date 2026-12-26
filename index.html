@@ -3919,7 +3919,9 @@ class DerivSocket {
     this.subIndex = new Map();    // subscription id -> key
     this.pingTimer = null;
     this.reconnectTimer = null;
-    this.listeners = { status: new Set(), tick: new Set(), message: new Set(), error: new Set() };
+    this.listeners = { status: new Set(), tick: new Set(), message: new Set(), error: new Set(), restored: new Set(), unsubscribed: new Set() };
+    this.messageSequence = 0;
+    this.pingInFlight = null;
     this.lastPing = null;
     this.closedByUser = false;
     this.generation = 0;
@@ -3970,6 +3972,7 @@ class DerivSocket {
 
     ws.onmessage = ev => {
       if (this.ws !== ws) return;
+      this.messageSequence++;
       let msg;
       try { msg = JSON.parse(ev.data); } catch (_) { return; }
       this.handleMessage(msg);
@@ -4152,23 +4155,39 @@ class DerivSocket {
     this.emit("restored", null);
   }
 
-  startPing() {
-    this.stopPing();
-    this.pingTimer = setInterval(async () => {
-      if (!this.ws || this.ws.readyState !== 1) return;
-      const t0 = Date.now();
+  probeConnection() {
+    const ws = this.ws;
+    if (!ws || ws.readyState !== 1) return Promise.resolve();
+    // A visibility check and the periodic heartbeat can coincide. Share the
+    // probe and never let a stale timeout close a replacement connection.
+    if (this.pingInFlight && this.pingInFlight.ws === ws) return this.pingInFlight.promise;
+    const sequence = this.messageSequence, t0 = Date.now();
+    const probe = { ws, promise: null };
+    probe.promise = (async () => {
       try {
         await this.request({ ping: 1 }, PING_TIMEOUT, "ping");
-        this.lastPing = Date.now() - t0;
-        this.emit("status", { status: this.status, detail: "ping" });
-      } catch (err) {
-        if (err && err.code === "TIMEOUT") {
-          // No pong: the TCP connection is probably half-open. Force a reconnect.
-          this.emit("error", { message: "Heartbeat lost — reconnecting." });
-          try { this.ws.close(); } catch (_) {}
+        if (this.ws === ws) {
+          this.lastPing = Date.now() - t0;
+          this.emit("status", { status: this.status, detail: "ping" });
         }
+      } catch (err) {
+        // Any incoming frame proves transport is alive even if a pong is late.
+        // This avoids killing an active trade feed after a delayed heartbeat.
+        if (err && err.code === "TIMEOUT" && this.ws === ws && ws.readyState === 1 && this.messageSequence === sequence) {
+          this.emit("error", { message: "Heartbeat lost — reconnecting." });
+          try { ws.close(); } catch (_) {}
+        }
+      } finally {
+        if (this.pingInFlight === probe) this.pingInFlight = null;
       }
-    }, PING_MS);
+    })();
+    this.pingInFlight = probe;
+    return probe.promise;
+  }
+
+  startPing() {
+    this.stopPing();
+    this.pingTimer = setInterval(() => this.probeConnection(), PING_MS);
   }
   stopPing() { clearInterval(this.pingTimer); this.pingTimer = null; }
 
@@ -4638,10 +4657,14 @@ function clearSession(kind) {
   if (!kind || kind === "pat") { storageRemove(PAT_TOKEN_KEY); storageRemove(PAT_ACCOUNT_KEY); }
   if (!kind || kind === "oauth") { storageRemove(OAUTH_TOKEN_KEY); storageRemove(OAUTH_ACCOUNT_KEY); storageRemove(OAUTH_EXPIRES_KEY); }
 }
-function makeOptionsProvider(accountId, kind) {
+function makeOptionsProvider(accountId, kind, initialUrl) {
+  let firstUrl = initialUrl || null;
   return async () => {
     const token = getSessionToken(kind);
     if (!token) throw { code: "TOKEN_MISSING", message: "This login is no longer in this tab. Please log in again." };
+    // The validated one-time URL was just minted for the initial connection.
+    // Consume it once; every later reconnect must obtain a fresh OTP URL.
+    if (firstUrl) { const url = firstUrl; firstUrl = null; return url; }
     return fetchOptionsWsUrl(accountId, token, kind);
   };
 }
@@ -4746,7 +4769,7 @@ async function connectOptionsAccount(account, token, kind, opts) {
     state.balance = null;
     state.accountType = null;
     if (opts.switching) { renderAuth(); renderBalance(); renderProposal(); renderOpenContract(); renderTrades(); }
-    socket.restart(url, false, makeOptionsProvider(account.account_id, kind));
+    socket.restart(url, false, makeOptionsProvider(account.account_id, kind, url));
     setBanner("info", "<b>OAuth connected.</b> Authorising " +
       esc(String(account.account_type || "").toUpperCase()) + " account <span class='mono'>" + esc(account.account_id) + "</span>…");
     return true;
@@ -8532,8 +8555,11 @@ async function placeBotTrade(cfg, decision) {
   };
   if (BARRIER_CONTRACTS.includes(contract)) propReq.barrier = String(barrier);
 
+  // Send the quote request before updating the journal so rendering cannot
+  // delay the order on a busy tick. The pending/buy locks remain unchanged.
+  const proposalRequest = requestManagedProposal(propReq, "bot proposal");
   pushLog("buy", "Entry · " + decision.reason);
-  const presp = await requestManagedProposal(propReq, "bot proposal");
+  const presp = await proposalRequest;
   const p = presp.proposal;
   if (!isUsableProposal(p)) throw { code: "NO_PROPOSAL", message: "No usable proposal returned." };
 
@@ -8569,17 +8595,17 @@ async function placeBotTrade(cfg, decision) {
     throw { message: "Order status unknown. Check Deriv positions before restarting." };
   }
   b.pendingContract = c.contract_id;
-  showBotPurchase(c, contract, cfg.market, BARRIER_CONTRACTS.includes(contract) ? barrier : null);
-  if (cfg.strategy === "auto_scan" && !decision.repeat && b.running && b.runId === runId) {
-    b.autoArmed = { market: cfg.market, def: decision.def };
-    pushLog("sys", "Continuous mode armed · repeating " + MARKETS[cfg.market].name + " · " + decision.def.label + " on the next available ticks without rescanning.");
-  }
+  const newlyArmed = cfg.strategy === "auto_scan" && !decision.repeat && b.running && b.runId === runId;
+  if (newlyArmed) b.autoArmed = { market: cfg.market, def: decision.def };
   b.lastStake = num(c.buy_price);
+  // Subscribe immediately after acceptance; rendering the purchase and journal
+  // must not delay receipt of the settlement that unlocks the next trade.
+  botTrackContract(c.contract_id);
+  if (b.pendingContract === c.contract_id) showBotPurchase(c, contract, cfg.market, BARRIER_CONTRACTS.includes(contract) ? barrier : null);
+  if (newlyArmed) pushLog("sys", "Continuous mode armed · repeating " + MARKETS[cfg.market].name + " · " + decision.def.label + " on the next available ticks without rescanning.");
   pushLog("buy", "Bought " + c.contract_id + " · " + money(c.buy_price) + " → payout " + money(c.payout) +
     " · " + cfg.ticks + " ticks · barrier " + (BARRIER_CONTRACTS.includes(contract) ? barrier : "n/a"));
   renderBalance();
-  // The bot's own watcher is the single source of truth for its accounting.
-  botTrackContract(c.contract_id);
   } finally {
     b.tradeInFlight = false;
     if (b.pendingContract == null) b.busy = false;
@@ -8699,7 +8725,7 @@ socket.on("status", ({ status }) => {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
   if (!socket.ws || socket.ws.readyState > 1) socket.connect();
-  else if (socket.ws.readyState === 1) socket.request({ ping: 1 }, PING_TIMEOUT, "ping").catch(() => {});
+  else if (socket.ws.readyState === 1) socket.probeConnection();
 });
 
 window.addEventListener("online", () => {
@@ -10885,8 +10911,9 @@ const DBots = {
     Object.assign(propReq, symbolPayload(entry ? entry.market : cfg.market));
     if (BARRIER_CONTRACTS.includes(contract)) propReq.barrier = String(barrier);
 
+    const proposalRequest = requestManagedProposal(propReq, "dbot proposal");
     this.log("buy", "Entry · " + why);
-    const presp = await requestManagedProposal(propReq, "dbot proposal");
+    const presp = await proposalRequest;
     const p = presp.proposal;
     if (!isUsableProposal(p)) throw { code: "NO_PROPOSAL", message: "No usable proposal returned." };
     if (Number(p.ask_price) > Number(propReq.amount)) throw { message: "The quote exceeds the configured stake." };
@@ -10917,13 +10944,17 @@ const DBots = {
     }
     this.pending = c.contract_id;
     this.pendingSignal = !!entry;
-    showBotPurchase(c, contract, entry ? entry.market : cfg.market, BARRIER_CONTRACTS.includes(contract) ? barrier : null);
-    this.addTransaction(c, contract, BARRIER_CONTRACTS.includes(contract) ? barrier : null);
+    // Record before watching so even an immediate settlement has a ledger row;
+    // defer its rendering until the watcher has been sent.
+    this.addTransaction(c, contract, BARRIER_CONTRACTS.includes(contract) ? barrier : null, true);
+    this.watch(c.contract_id);
+    if (this.pending === c.contract_id) showBotPurchase(c, contract, entry ? entry.market : cfg.market, BARRIER_CONTRACTS.includes(contract) ? barrier : null);
+    this.renderTransactions();
+    this.renderSummary();
     this.log("buy", "Bought " + c.contract_id + " · " + money(c.buy_price) + " → payout " + money(c.payout) +
       " · " + dur + (unit === "t" ? " tick" + (dur === 1 ? "" : "s") : "s") +
       (BARRIER_CONTRACTS.includes(contract) ? " · barrier " + barrier : ""));
     renderBalance();
-    this.watch(c.contract_id);
     this.busy = false;
   },
 
@@ -11526,7 +11557,7 @@ const DBots = {
   },
 
   /** Record a purchase; the row is updated in place when it settles. */
-  addTransaction(buy, contractType, barrier) {
+  addTransaction(buy, contractType, barrier, deferRender) {
     const at = new Date().toLocaleTimeString([], { hour12: false });
     this.txs.unshift({
       id: buy.contract_id,
@@ -11538,8 +11569,7 @@ const DBots = {
       at
     });
     if (this.txs.length > 100) this.txs.length = 100;
-    this.renderTransactions();
-    this.renderSummary();
+    if (!deferRender) { this.renderTransactions(); this.renderSummary(); }
     return this.txs[0];
   },
 

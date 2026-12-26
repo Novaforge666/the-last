@@ -30,7 +30,7 @@ const ev=s=>dom.window.eval(s);
 (async()=>{
  await waitFor(()=>ev('socket.status=== "open"')); await sleep(50);
  ev(`window.accounts=[{account_id:'VRTC123',account_type:'demo',currency:'USD',balance:500,status:'active'},{account_id:'CR123',account_type:'real',currency:'EUR',balance:250,status:'active'}];
-   fetchOptionsAccounts=async()=>accounts; fetchOptionsWsUrl=async id=>'wss://api.derivws.com/'+id;
+   fetchOptionsAccounts=async()=>accounts; window.otpRequests=[]; fetchOptionsWsUrl=async id=>{otpRequests.push(id); return 'wss://api.derivws.com/'+id};
    storeSession('oauth','fake-token','VRTC123',Date.now()+3600000); state.optionsAccount=accounts[0]; state.optionsApplied=false; applyOptionsAuth();
    scheduleProposal=()=>{}; state.market='R_50';`);
  await sleep(50);
@@ -50,6 +50,13 @@ const ev=s=>dom.window.eval(s);
  ev('closeModal(true)'); await ev('sw'); await waitFor(()=>ev(`state.auth && state.auth.loginid==='CR123'`)); await sleep(60);
  check('demo to real uses account-specific OTP socket',ev(`state.auth.loginid==='CR123' && state.accountType==='real' && socket.ws.url.endsWith('/CR123') && getSessionAccountId('oauth')==='CR123'`));
  check('new account balance and history are isolated',ev(`state.balance===250 && state.currency==='EUR' && state.trades.length===1 && state.trades[0].contract_id===222 && state.localTrades.length===0`));
+ check('real-account switch consumes exactly one freshly minted OTP',ev(`otpRequests.filter(id=>id==='CR123').length===1`));
+ // A genuine drop still stops bots, restores account streams with a fresh OTP,
+ // and re-primes history before any new signal or bot entry is allowed.
+ ev(`window.realSocket=socket.ws;socket.ws.close();socket.connect()`);
+ await waitFor(()=>ev(`socket.ws!==realSocket && socket.status==='open' && Markets.buf('R_50').primed`)); await sleep(50);
+ check('real-account reconnect mints one new OTP and retains the account',ev(`otpRequests.filter(id=>id==='CR123').length===2 && state.auth.loginid==='CR123' && socket.ws.url.endsWith('/CR123')`));
+ check('restored real-account tick stream re-primes history',ev(`Markets.buf('R_50').live && Markets.buf('R_50').primed && Markets.buf('R_50').ticks.length>=2`));
  ev(`window.sw=switchOptionsAccount()`); await waitFor(()=>ev(`!document.getElementById('accountPickBack').classList.contains('hidden')`)); ev(`document.querySelectorAll('#accountPickList button')[0].click()`); await ev('sw'); await waitFor(()=>ev(`state.auth && state.auth.loginid==='VRTC123'`)); await sleep(60);
  check('real to demo reconnects without real confirmation',ev(`state.accountType==='demo' && socket.ws.url.endsWith('/VRTC123') && state.balance===500 && state.trades[0].contract_id===111`));
  // Explicitly exercise each local safety blocker before any discovery happens.

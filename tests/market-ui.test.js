@@ -286,6 +286,18 @@ function seedDigits(sym, digits) {
   await waitFor(()=>ev('streamDone'));
   check('initial connection sends each subscription only once', frames.slice(framesBefore).filter(f=>f.ticks==='R_25').length===1);
   ev(`ds2.disconnect()`);
+  // Timed-out heartbeats should not disconnect a busy stream or a new socket.
+  ev(`window.hb=new DerivSocket('wss://fake',false);window.heartbeatClosed=0;
+      hb.ws={readyState:1,close:()=>heartbeatClosed++}; window.failPing=null;
+      hb.request=()=>new Promise((resolve,reject)=>failPing=reject);
+      window.hb1=hb.probeConnection(), hb2=hb.probeConnection();`);
+  check('concurrent heartbeat checks share a single request',ev(`hb1===hb2`));
+  ev(`hb.messageSequence++;failPing({code:'TIMEOUT'})`);await ev('hb1');
+  check('late pong does not disconnect a socket with incoming traffic',ev(`heartbeatClosed===0`));
+  ev(`window.hb3=hb.probeConnection(); failPing({code:'TIMEOUT'})`);await ev('hb3');
+  check('silent socket still closes on heartbeat timeout',ev(`heartbeatClosed===1`));
+  ev(`window.hb4=hb.probeConnection();hb.ws={readyState:1,close:()=>heartbeatClosed+=10};failPing({code:'TIMEOUT'})`);await ev('hb4');
+  check('old heartbeat timeout cannot close replacement socket',ev(`heartbeatClosed===1`));
   // Manual digit strip: the selected prediction and latest live digit are independent.
   ev(`socket.status='open'; state.tab='manual'; state.market='R_50'; state.analysisWindow=25;
       Markets.buf('R_50').ticks=[]; Markets.buf('R_50').live=true; Markets.buf('R_50').primed=true;
